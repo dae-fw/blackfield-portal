@@ -102,6 +102,15 @@ drop policy if exists "admins manage codes" on public.access_codes;
 create policy "admins manage codes" on public.access_codes
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Table permissions, granted explicitly (works with "Grant API access automatically" turned off).
+-- Row level security above still decides which rows each person can touch.
+revoke all on public.admins, public.access_codes, public.results, public.badges from anon, authenticated;
+grant insert on public.results to anon, authenticated;
+grant select, delete on public.results to authenticated;
+grant select, insert, update on public.badges to authenticated;
+grant select on public.admins to authenticated;
+grant select, insert, update on public.access_codes to authenticated;
+
 -- Public check for the verification page. Returns only 'active', 'revoked' or 'unknown'.
 create or replace function public.badge_status(badge_id text)
 returns text language sql stable security definer set search_path = public
