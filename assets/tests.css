@@ -29,7 +29,7 @@ body.t-police { background: #EDF0F4; color: #0F1B2D; }
 .t-police .segs { display: grid; grid-auto-flow: column; gap: 6px; margin-top: 22px; }
 .t-police .segs i { height: 4px; background: #2A3B55; }
 .t-police .segs i.on { background: #D4AF37; }
-.t-police .tst-card { background: #fff; border: 1px solid #D5DBE4; border-top: 4px solid #D4AF37; border-radius: 18px; margin-top: -28px; position: relative; }
+.t-police .tst-card { background: #fff; border: 1px solid #D5DBE4; border-radius: 18px; margin-top: -28px; position: relative; }
 .t-police .tst-card .kicker { color: #8A6D12; }
 .t-police .scene { font: 700 clamp(21px, 2.6vw, 27px)/1.3 "Bricolage Grotesque", "Poppins", sans-serif; letter-spacing: -.01em; color: #0F1B2D; margin-top: 10px; max-width: none; }
 .t-police .ask { margin-top: 22px; font-size: 14px; color: #4A5568; }
