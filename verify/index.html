@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a credential | Blackfield Partners</title>
+<meta name="description" content="Check that a Blackfield Partners digital badge is genuine and unchanged.">
+<link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://blackfieldpartners.com/">Blackfield Partners</a>
+  <nav aria-label="Credential"><a href="./" aria-current="page">Verify a credential</a></nav>
+</header>
+
+<main class="wrap" id="main">
+  <span class="label">Credential verification</span>
+  <div id="out" aria-live="polite"><p class="lede">Checking…</p></div>
+
+  <section class="section no-print" aria-labelledby="chk">
+    <span class="label" id="chk">Check another credential</span>
+    <form id="f" class="row2" style="align-items:end">
+      <div class="field" style="margin:0"><label for="code">Paste a credential link or code</label><input id="code" type="text" autocomplete="off"></div>
+      <div><button class="btn" type="submit">Verify</button></div>
+    </form>
+  </section>
+  <p class="note">A credential confirms that Blackfield Partners issued it to the named person on the stated date, and that it has not been changed since. It does not show the person’s detailed results.</p>
+</main>
+
+<script src="../assets/app.js"></script>
+<script>
+(function () {
+  var out = document.getElementById('out');
+
+  async function check(token) {
+    if (!token) {
+      out.innerHTML = '<h1>Verify a <em>credential.</em></h1><p class="lede">Scan the QR code on a badge, open its link, or paste the link below.</p>';
+      return;
+    }
+    var res = await BFP.verifyToken(token);
+    if (!res.ok) {
+      out.innerHTML = '<h1>Not <em>verified.</em></h1><p style="margin-top:16px"><span class="status bad">✕ Could not verify</span></p>' +
+        '<p class="lede">This credential was not issued by Blackfield Partners, or it was changed after it was issued.</p>';
+      return;
+    }
+    var p = res.payload, url = BFP.verifyUrl(token);
+    document.title = p.b + ' · ' + p.n + ' | Verified';
+    out.innerHTML =
+      '<div class="badge-wrap" style="margin-top:20px"><div>' + BFP.badgeSVG(p) + '</div><div>' +
+      '<span class="status ok">✓ Verified credential</span>' +
+      '<h1 style="font-size:clamp(32px,4vw,52px);margin-top:18px">' + BFP.esc(p.b) + '</h1>' +
+      '<dl class="kv"><dt>Issued to</dt><dd>' + BFP.esc(p.n) + '</dd>' +
+      '<dt>Issued by</dt><dd>' + BFP.esc(p.i || BFP.ISSUER) + '</dd>' +
+      '<dt>Issue date</dt><dd>' + BFP.fmtDate(p.d, true) + '</dd>' +
+      '<dt>Credential ID</dt><dd>' + BFP.esc(p.id) + '</dd>' +
+      (p.x ? '<dt>Details</dt><dd>' + BFP.esc(p.x) + '</dd>' : '') + '</dl>' +
+      '<div class="btns no-print">' +
+        '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener">Add to LinkedIn profile ↗</a>' +
+        '<button class="btn ghost" id="dl" type="button">Download badge image</button>' +
+        '<button class="btn ghost" id="cp" type="button">Copy link</button></div>' +
+      '</div></div>';
+    BFP.$('#dl').addEventListener('click', function () { BFP.downloadBadgePNG(p); });
+    BFP.$('#cp').addEventListener('click', function () { BFP.copy(url); });
+  }
+
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = document.getElementById('code').value.trim(), m = v.match(/[?&]c=([^&#\s]+)/);
+    var token = m ? decodeURIComponent(m[1]) : v;
+    history.replaceState(null, '', '?c=' + token);
+    check(token); window.scrollTo(0, 0);
+  });
+
+  check(new URLSearchParams(location.search).get('c'));
+})();
+</script>
+</body>
+</html>

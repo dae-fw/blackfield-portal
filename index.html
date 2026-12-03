@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Demo | Blackfield Partners</title>
+<link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./">Blackfield Partners</a>
+  <nav aria-label="Demo"><a href="./" aria-current="page">Demo</a><a href="verify/">Verify</a><a href="admin/">Admin</a></nav>
+</header>
+
+<main class="wrap" id="main" hidden>
+  <span class="label">Private demonstration</span>
+  <h1>Digital behavioral <em>assessments.</em></h1>
+  <p class="lede">From assessment to results, a PDF report, and a verifiable digital badge. The police and teacher tests below are short demonstrations with sample items.</p>
+
+  <section class="section" aria-labelledby="s1">
+    <span class="label" id="s1">Start here</span>
+    <div class="cards">
+      <a class="card" href="https://takecredi.com/" target="_blank" rel="noopener">
+        <span class="n">01</span><h3>CREDI assessment</h3>
+        <p>The full CREDI assessment, on its own site. Use the promo code you were given.</p>
+        <span class="go">Open takecredi.com ↗</span>
+      </a>
+      <a class="card" href="test/?t=police">
+        <span class="n">02</span><h3>Police demo</h3>
+        <p>Six short situations about authority, stress, and temptation. About three minutes.</p>
+        <span class="go">Start the test →</span>
+      </a>
+      <a class="card" href="test/?t=teacher">
+        <span class="n">03</span><h3>Teacher demo</h3>
+        <p>A walk through a school day that feels like an exploration, scored in the background.</p>
+        <span class="go">Start the activity →</span>
+      </a>
+      <a class="card" href="verify/">
+        <span class="n">04</span><h3>Verify a badge</h3>
+        <p>Check that a Blackfield Partners badge is genuine and unchanged.</p>
+        <span class="go">Open verification →</span>
+      </a>
+    </div>
+  </section>
+
+  <p class="note">The police and teacher tests are demonstrations. Their items and scoring were written to show how the experience works, and results are not a basis for any decision. Your answers stay in this browser.</p>
+</main>
+
+<script src="assets/app.js"></script>
+<script>BFP.gate('guest').then(function () { document.getElementById('main').hidden = false; });</script>
+</body>
+</html>

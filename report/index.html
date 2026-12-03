@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Demo report | Blackfield Partners</title>
+<link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="../">Blackfield Partners</a>
+  <nav aria-label="Demo"><a href="../">Demo</a><a href="../verify/">Verify</a><a href="../admin/">Admin</a></nav>
+</header>
+
+<main class="wrap" id="main" hidden></main>
+
+<script src="../assets/app.js"></script>
+<script src="../assets/tests.js"></script>
+<script>
+(function () {
+  var main = document.getElementById('main');
+  function level(p) { return p >= 80 ? ['Strong', ''] : p >= 50 ? ['Moderate', ''] : ['Area to develop', 'dev']; }
+
+  function render() {
+    var id = new URLSearchParams(location.search).get('id');
+    var r = BFP.getResult(id), T = r && window.BFP_TESTS[r.test];
+    if (!r || !T) {
+      main.innerHTML = '<h1>Report not found</h1><p class="lede">Reports are kept in the browser where the test was taken. <a href="../">Back to the demo</a></p>';
+      return;
+    }
+    document.title = 'Report ' + r.id + ' | ' + r.name;
+    var dims = Object.keys(T.dims).map(function (k) {
+      var d = T.dims[k], v = r.dims[k], l = level(v.pct);
+      return '<div class="dim"><div><strong style="font-weight:400">' + BFP.esc(d.name) + '</strong><div class="small muted">' + BFP.esc(d.about) + '</div></div>' +
+        '<div class="meter" role="img" aria-label="' + BFP.esc(d.name) + ' ' + v.pct + ' percent"><i style="width:' + v.pct + '%"></i></div>' +
+        '<div class="lvl ' + l[1] + '">' + l[0] + ' · ' + v.pct + '%</div></div>';
+    }).join('');
+    var strengths = Object.keys(T.dims).filter(function (k) { return r.dims[k].pct >= 80; }).map(function (k) { return T.dims[k].name; });
+    var plan = Object.keys(T.dims).filter(function (k) { return r.dims[k].pct < 80; })
+      .sort(function (a, b) { return r.dims[a].pct - r.dims[b].pct; })
+      .map(function (k) { return '<li><span><strong style="font-weight:400">' + BFP.esc(T.dims[k].name) + ':</strong> ' + BFP.esc(T.dims[k].develop) + '</span></li>'; }).join('');
+    var flags = r.flags.length
+      ? r.flags.map(function (f) { return '<div class="flag">Situation ' + f.item + ': ' + BFP.esc(f.text) + '</div>'; }).join('') +
+        '<p class="small muted" style="margin-top:10px">Flags go confidentially to a trained reviewer. A flag never triggers an automatic decision.</p>'
+      : '<p class="muted">No flags for review.</p>';
+
+    main.innerHTML =
+      '<div class="btns no-print" style="margin-bottom:24px">' +
+        '<button class="btn" id="pdf" type="button">Download PDF</button>' +
+        '<a class="btn ghost" href="../admin/?issue=' + encodeURIComponent(r.id) + '">Issue a badge (admin)</a>' +
+        '<a class="btn ghost" href="../">Back to the demo</a></div>' +
+      '<article class="report">' +
+        '<div class="report-head"><div><span class="label">Blackfield Partners · Demonstration report</span>' +
+        '<h1 style="font-size:clamp(32px,4.4vw,52px);margin-top:10px">' + BFP.esc(T.title) + '</h1></div>' +
+        '<svg width="54" height="40" viewBox="0 0 66 48" aria-hidden="true" style="flex:none"><g fill="none" stroke="#141414" stroke-width="2.4"><rect x="1.2" y="1.2" width="63.6" height="45.6"/><path d="M2.5 2.5 L33 45 L63.5 2.5"/></g></svg></div>' +
+        '<div class="meta">' +
+          '<div><span class="label">Name</span><span>' + BFP.esc(r.name) + '</span></div>' +
+          (r.org ? '<div><span class="label">Organization</span><span>' + BFP.esc(r.org) + '</span></div>' : '') +
+          '<div><span class="label">Date</span><span>' + BFP.fmtDate(r.date, true) + '</span></div>' +
+          '<div><span class="label">Report ID</span><span>' + BFP.esc(r.id) + '</span></div></div>' +
+        '<section class="section"><span class="label">Behavioral profile</span>' + dims + '</section>' +
+        '<section class="section"><span class="label">Strengths</span><p>' +
+          (strengths.length ? BFP.esc(strengths.join(', ')) + '.' : 'No dimension reached the strong range in this short demonstration.') + '</p></section>' +
+        '<section class="section"><span class="label">Development plan</span>' +
+          (plan ? '<ol class="steps">' + plan + '</ol>' : '<p>Keep building on current strengths.</p>') + '</section>' +
+        '<section class="section"><span class="label">For human review</span>' + flags + '</section>' +
+        '<p class="note">Demonstration report. The items and scoring were written to show how a behavioral test works and are not validated. This report is not a basis for selection, placement, promotion, or any other decision. Generated by Blackfield Partners, in partnership with The Fourth Wall.</p>' +
+      '</article>';
+    BFP.$('#pdf').addEventListener('click', function () { window.print(); });
+  }
+
+  BFP.gate('guest').then(function () { main.hidden = false; render(); });
+})();
+</script>
+</body>
+</html>
