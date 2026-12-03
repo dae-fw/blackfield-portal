@@ -1,39 +1,34 @@
 (function () {
   var out = document.getElementById('out');
 
-  function fail(title, msg) {
-    out.innerHTML = '<h1>' + title + '</h1><p style="margin-top:16px"><span class="status bad">✕ ' + BFP.esc(msg) + '</span></p>';
+  var KICK = '<span class="kick"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Credential verification</span>';
+  var LOADER = '<div class="loader" role="status"><span></span><span></span><span></span><span></span><b class="sr">Checking</b></div>';
+
+  function fail(title, msg, detail) {
+    out.innerHTML = '<section class="cr-card">' + KICK + '<h1 style="font-size:clamp(34px,5vw,52px);margin-top:18px">' + title + '</h1>' +
+      '<p style="margin-top:16px"><span class="status bad">✕ ' + BFP.esc(msg) + '</span></p>' +
+      (detail ? '<p class="lede" style="margin-top:16px">' + detail + '</p>' : '') + '</section>';
   }
 
   async function check(token) {
     if (!token) {
-      out.innerHTML = '<h1>Verify a <em>credential.</em></h1><p class="lede">Scan the QR code on a badge, open its link, or paste the link below.</p>';
+      out.innerHTML = '<section class="cr-card">' + KICK + '<h1 style="font-size:clamp(34px,5vw,56px);margin-top:18px">Verify a credential</h1>' +
+        '<p class="lede" style="margin-top:14px">Scan the QR code on a Blackfield Partners badge, upload a photo of it, or paste its link.</p></section>';
       return;
     }
-    out.innerHTML = '<p class="lede">Checking…</p>';
+    out.innerHTML = '<section class="cr-card">' + KICK + '<br>' + LOADER + '</section>';
     var res = await BFP.verifyToken(token);
-    if (!res.ok) {
-      fail('Not <em>verified.</em>', 'Could not verify');
-      out.insertAdjacentHTML('beforeend', '<p class="lede">This credential was not issued by Blackfield Partners, or it was changed after it was issued.</p>');
-      return;
-    }
+    if (!res.ok) { fail('Not verified', 'Could not verify', 'This credential was not issued by Blackfield Partners, or it was changed after it was issued.'); return; }
     var p = res.payload, status = await BFP.badgeStatus(p.id);
-    if (status === 'revoked') {
-      fail('Credential <em>revoked.</em>', 'Revoked by the issuer');
-      out.insertAdjacentHTML('beforeend', '<p class="lede">Blackfield Partners issued this credential to ' + BFP.esc(p.n) + ', but it has since been revoked and is no longer valid.</p>');
-      return;
-    }
-    if (status === 'unknown') {
-      fail('Not <em>verified.</em>', 'Not in the issuer’s register');
-      out.insertAdjacentHTML('beforeend', '<p class="lede">This credential is not in the Blackfield Partners register of issued credentials.</p>');
-      return;
-    }
+    if (status === 'revoked') { fail('Credential revoked', 'Revoked by the issuer', 'Blackfield Partners issued this credential to ' + BFP.esc(p.n) + ', but it has been revoked and is no longer valid.'); return; }
+    if (status === 'unknown') { fail('Not verified', 'Not in the issuer’s register', 'This credential is not in the Blackfield Partners register of issued credentials.'); return; }
     var url = BFP.verifyUrl(token);
     document.title = p.b + ' · ' + p.n + ' | Verified';
     out.innerHTML =
-      '<div class="badge-wrap" style="margin-top:20px"><div>' + BFP.badgeSVG(p) + '</div><div>' +
+      '<section class="cr-card">' + KICK +
+      '<div class="badge-wrap" style="margin-top:22px;gap:32px"><div>' + BFP.badgeSVG(p) + '</div><div>' +
       '<span class="status ok">✓ Verified credential</span>' +
-      '<h1 style="font-size:clamp(32px,4vw,52px);margin-top:18px">' + BFP.esc(p.b) + '</h1>' +
+      '<h1 style="font-size:clamp(28px,3.4vw,42px);margin-top:16px">' + BFP.esc(p.b) + '</h1>' +
       '<dl class="kv"><dt>Issued to</dt><dd>' + BFP.esc(p.n) + '</dd>' +
       '<dt>Issued by</dt><dd>' + BFP.esc(p.i || BFP.ISSUER) + '</dd>' +
       '<dt>Issue date</dt><dd>' + BFP.fmtDate(p.d, true) + '</dd>' +
@@ -41,10 +36,10 @@
       (p.x ? '<dt>Details</dt><dd>' + BFP.esc(p.x) + '</dd>' : '') +
       '<dt>Status</dt><dd>' + (status === 'active' ? 'Active, checked against the issuer’s register' : 'Signature valid') + '</dd></dl>' +
       '<div class="btns no-print">' +
-        '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener noreferrer">Add to LinkedIn profile ↗</a>' +
-        '<button class="btn ghost" id="dl" type="button">Download badge image</button>' +
+        '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener noreferrer">Add to LinkedIn ↗</a>' +
+        '<button class="btn ghost" id="dl" type="button">Download image</button>' +
         '<button class="btn ghost" id="cp" type="button">Copy link</button></div>' +
-      '</div></div>';
+      '</div></div></section>';
     BFP.$('#dl').addEventListener('click', function () { BFP.downloadBadgePNG(p); });
     BFP.$('#cp').addEventListener('click', function () { BFP.copy(url); });
   }
@@ -52,7 +47,7 @@
   function useText(v) {
     v = String(v || '').trim();
     var m = v.match(/[?&]c=([^&#\s]+)/), token = m ? decodeURIComponent(m[1]) : v;
-    if (!/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(token)) { fail('Not <em>verified.</em>', 'That is not a credential link'); window.scrollTo(0, 0); return; }
+    if (!/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(token)) { fail('Not verified', 'That is not a credential link'); window.scrollTo(0, 0); return; }
     history.replaceState(null, '', '?c=' + token);
     check(token); window.scrollTo(0, 0);
   }
@@ -93,7 +88,7 @@
     var img = new Image(), url = URL.createObjectURL(f);
     img.onload = function () {
       var text = readFrom(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); e.target.value = '';
-      if (text) useText(text); else { fail('Not <em>verified.</em>', 'No QR code found in that image'); window.scrollTo(0, 0); }
+      if (text) useText(text); else { fail('Not verified', 'No QR code found in that image'); window.scrollTo(0, 0); }
     };
     img.src = url;
   });

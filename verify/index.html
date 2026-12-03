@@ -11,31 +11,30 @@
 <link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Poppins:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/app.css">
 </head>
-<body>
+<body class="cr">
 <header class="bar">
   <a class="brand" href="https://blackfieldpartners.com/">Blackfield Partners</a>
   <nav aria-label="Credential"><a href="./" aria-current="page">Verify a credential</a></nav>
 </header>
 
-<main class="wrap" id="main">
-  <span class="label">Credential verification</span>
-  <div id="out" aria-live="polite"><p class="lede">Checking…</p></div>
+<main class="wrap narrow" id="main">
+  <div id="out" aria-live="polite"><div class="loader" role="status"><span></span><span></span><span></span><span></span><b class="sr">Checking</b></div></div>
 
-  <section class="section no-print" aria-labelledby="chk">
-    <span class="label" id="chk">Check a credential</span>
-    <div class="btns" style="margin-bottom:18px">
+  <section class="cr-card no-print" style="margin-top:20px" aria-labelledby="chk">
+    <span class="kick" id="chk"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Check a credential</span>
+    <div class="btns" style="margin:20px 0">
       <button class="btn" id="scanBtn" type="button">Scan QR code</button>
       <label class="btn ghost" for="qrFile">Upload QR image</label><input id="qrFile" type="file" accept="image/*" class="hide">
     </div>
     <div id="scanner" class="hide" style="max-width:420px;margin-bottom:18px">
-      <video id="cam" playsinline muted style="width:100%;background:#000;display:block" aria-label="Camera view for scanning"></video>
+      <video id="cam" playsinline muted style="width:100%;background:#000;display:block;border-radius:16px" aria-label="Camera view for scanning"></video>
       <p class="small muted" id="scanMsg" style="margin-top:8px">Point the camera at the badge’s QR code.</p>
       <button class="btn ghost small" id="stopScan" type="button" style="margin-top:8px">Stop camera</button>
     </div>
-    <form id="f" class="row2" style="align-items:end">
+    <form id="f" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end">
       <div class="field" style="margin:0"><label for="code">Or paste a credential link</label><input id="code" type="text" autocomplete="off"></div>
       <div><button class="btn ghost" type="submit">Verify</button></div>
     </form>

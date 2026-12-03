@@ -87,7 +87,7 @@
     var s = score();
     var r = { id: BFP.uid('R'), test: T.key, name: person.name, org: person.org, date: new Date().toISOString(),
               answers: answers, dims: s.dims, flags: s.flags };
-    main.innerHTML = body('<p class="lede">Saving…</p>');
+    main.innerHTML = body('<div class="loader" role="status"><span></span><span></span><span></span><span></span><b class="sr">Saving your answers</b></div>');
     var saved = await BFP.saveResult(r);
     main.innerHTML = band((police ? '<div class="head-row">' + SHIELD + '<span class="kicker">Complete</span></div>' : '<span class="kicker">End of the day</span>') +
         '<h1 style="margin-top:10px">Thank you, ' + esc(person.name) + '.</h1>' +
