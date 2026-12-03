@@ -14,39 +14,41 @@
     return a;
   }
 
-  // ---------- Most / least picker, shared by both tests ----------
+  // ---------- Two-tap picker: most likely, then least likely ----------
   function picker(it, goLabel, onDone) {
-    var order = shuffled(it.opts.length), pick = { m: null, l: null };
-    var wrap = document.createElement('div');
+    var order = shuffled(it.opts.length), pick = { m: null, l: null }, done = false;
+    var wrap = document.createElement('div'); wrap.className = 'tt';
     wrap.innerHTML =
-      '<div class="ml-head" aria-hidden="true"><span>Response</span><span><b>Most</b><b>Least</b></span></div>' +
-      '<div class="ml">' + order.map(function (o, n) {
-        return '<div class="ml-row" data-o="' + o + '"><p>' + esc(it.opts[o].t) + '</p>' +
-          '<div class="ml-tg" role="group" aria-label="Response ' + (n + 1) + '">' +
-          '<button type="button" class="m" aria-pressed="false" data-o="' + o + '">Most</button>' +
-          '<button type="button" class="l" aria-pressed="false" data-o="' + o + '">Least</button></div></div>';
+      '<div class="tt-q"><span class="tt-step"></span><p class="tt-ask" aria-live="polite"></p></div>' +
+      '<div class="tt-opts">' + order.map(function (o) {
+        return '<button type="button" class="tt-opt" data-o="' + o + '"><span class="tt-text">' + esc(it.opts[o].t) + '</span><span class="tt-tag" aria-hidden="true"></span></button>';
       }).join('') + '</div>' +
-      '<div class="ml-foot"><span class="ml-hint" aria-live="polite">Mark one most likely and one least likely.</span>' +
-      '<button type="button" class="ml-go" disabled>' + esc(goLabel) + '</button></div>';
-    var go = wrap.querySelector('.ml-go'), hint = wrap.querySelector('.ml-hint');
+      '<button type="button" class="tt-undo" hidden>Undo</button>';
+    var ask = wrap.querySelector('.tt-ask'), step = wrap.querySelector('.tt-step'), undo = wrap.querySelector('.tt-undo');
     function refresh() {
-      wrap.querySelectorAll('.ml-row').forEach(function (row) {
-        var o = +row.dataset.o;
-        row.classList.toggle('is-most', pick.m === o); row.classList.toggle('is-least', pick.l === o);
-        row.querySelector('.m').setAttribute('aria-pressed', String(pick.m === o));
-        row.querySelector('.l').setAttribute('aria-pressed', String(pick.l === o));
+      var stage = pick.m == null ? 1 : 2;
+      step.textContent = stage + ' of 2';
+      ask.innerHTML = stage === 1 ? 'Which would you be <b>most</b> likely to do?' : 'And which would you be <b>least</b> likely to do?';
+      wrap.classList.toggle('stage-2', stage === 2);
+      wrap.querySelectorAll('.tt-opt').forEach(function (b) {
+        var o = +b.dataset.o, isM = pick.m === o, isL = pick.l === o;
+        b.classList.toggle('is-most', isM); b.classList.toggle('is-least', isL);
+        b.querySelector('.tt-tag').textContent = isM ? 'Most likely' : isL ? 'Least likely' : '';
+        b.disabled = done || isM;
+        b.setAttribute('aria-label', it.opts[o].t + (isM ? ', marked most likely' : isL ? ', marked least likely' : ''));
       });
-      var ready = pick.m != null && pick.l != null; go.disabled = !ready;
-      hint.textContent = ready ? 'Ready.' : pick.m == null && pick.l == null ? 'Mark one most likely and one least likely.' : pick.m == null ? 'Now mark the one you are most likely to do.' : 'Now mark the one you are least likely to do.';
+      undo.hidden = pick.m == null || done;
     }
     wrap.addEventListener('click', function (e) {
-      var b = e.target.closest('.ml-tg button'); if (!b) return;
+      var b = e.target.closest('.tt-opt'); if (!b || done) return;
       var o = +b.dataset.o;
-      if (b.classList.contains('m')) { pick.m = pick.m === o ? null : o; if (pick.l === o) pick.l = null; }
-      else { pick.l = pick.l === o ? null : o; if (pick.m === o) pick.m = null; }
-      refresh();
+      if (pick.m == null) { pick.m = o; refresh(); var next = wrap.querySelector('.tt-opt:not([disabled])'); if (next) next.focus({ preventScroll: true }); return; }
+      if (o === pick.m) return;
+      pick.l = o; done = true; refresh();
+      setTimeout(function () { onDone({ m: pick.m, l: pick.l }); }, reduce ? 0 : 550);
     });
-    go.addEventListener('click', function () { if (!go.disabled) onDone({ m: pick.m, l: pick.l }); });
+    undo.addEventListener('click', function () { pick.m = null; refresh(); wrap.querySelector('.tt-opt').focus({ preventScroll: true }); });
+    refresh();
     return wrap;
   }
 
@@ -167,7 +169,7 @@
     }
     add('<p class="sys">' + esc(it.note) + '</p>');
     await wait(300);
-    sheet.innerHTML = '<section class="sheet" aria-labelledby="q"><p class="small" style="color:#6B6A63;margin-bottom:6px">' + esc(it.scene) + '</p><h2 id="q">What would you do?</h2><div id="pk"></div></section>';
+    sheet.innerHTML = '<section class="sheet" aria-labelledby="q"><p class="small" style="color:#6B6A63;margin-bottom:6px">' + esc(it.scene) + '</p><h2 id="q" class="sr">Your response</h2><div id="pk"></div></section>';
     BFP.$('#pk').appendChild(picker(it, 'Send', function (a) {
       answers[i] = a; sheet.innerHTML = '';
       add('<p class="bub out">' + esc(it.opts[a.m].t) + '</p>');
