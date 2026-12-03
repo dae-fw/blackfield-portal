@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Interactive Demo</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: #e8e6df; }
+  #pageWrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box; position: relative; }
+  .version-tag { margin-top: 14px; color: #8482a0; font-size: 10px; letter-spacing: 0.02em; }
+  #frame { width: 100%; max-width: 760px; aspect-ratio: 1 / 1.05; background: #100c5c; border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.18); position: relative; overflow: hidden; }
+
+  #progressOuter { width: 100%; max-width: 380px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #progressBar { flex: 1; height: 5px; background: #b4b2a9; border-radius: 4px; overflow: hidden; }
+  #progressFill { height: 100%; background: #b8860b; width: 0%; border-radius: 4px; transition: width 0.3s ease; }
+  #progressPct { font-size: 12px; font-weight: 700; color: #100c5c; min-width: 32px; text-align: right; }
+
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .dti-logo { position: absolute; top: 20px; right: 24px; font-size: 15px; font-weight: 700; color: #100c5c; letter-spacing: 0.02em; z-index: 40; }
+  .dti-logo span { display: block; font-size: 6px; font-weight: 400; letter-spacing: 0.15em; color: #6f6d9a; text-align: right; }
+
+  .status-indicator { position: absolute; top: 20px; left: 24px; z-index: 40; }
+  .status-name { color: #100c5c; font-size: 12px; font-weight: 600; margin: 0 0 3px; line-height: 1.4; }
+  .status-datetime { color: #6f6d9a; font-size: 10px; margin: 0 0 3px; line-height: 1.4; }
+  .status-conn-row { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #7ee08a; flex-shrink: 0; }
+  .status-dot.offline { background: #e2544a; }
+  .status-conn-label { color: #6f6d9a; font-size: 10px; line-height: 1.4; }
+  .status-save-row { display: flex; align-items: center; gap: 5px; }
+  .status-save-label { font-size: 10px; line-height: 1.4; color: #6f6d9a; }
+  .status-save-label.warn { color: #a32d2d; font-weight: 500; }
+
+  .corner-cut { position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: #eceae5; border-radius: 50%; opacity: 0.06; }
+
+  #sceneRoot { position: absolute; inset: 0; }
+
+  .fullbleed-scene { position: absolute; inset: 0; display: flex; }
+  .portrait-area { flex: 1; position: relative; background: #3a3a55; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: transform 0.35s ease; }
+  .portrait-area.punch { transform: scale(1.08); }
+  .portrait-placeholder { font-size: 11px; color: #9694c8; text-align: center; }
+  .beat-label { position: absolute; top: 20px; left: 20px; background: #ffd166; color: #100c5c; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 4px; z-index: 5; opacity: 0; transition: opacity 0.25s ease; }
+  .beat-label.show { opacity: 1; }
+
+  .call-avatar-wrap { display: flex; align-items: center; justify-content: center; position: relative; perspective: 600px; margin-top: -60px; }
+  .call-ring { position: absolute; width: 200px; height: 200px; border-radius: 50%; border: 2px solid #7f77dd; opacity: 0; animation: callPulse 1.8s ease-out infinite; }
+  .call-ring.r2 { animation-delay: 0.6s; }
+  .call-ring.r3 { animation-delay: 1.2s; }
+  @keyframes callPulse { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
+  .call-coin { width: 200px; height: 200px; border-radius: 50%; position: relative; z-index: 2; transform-style: preserve-3d; animation: coinFlip 2s linear infinite; }
+  .call-face { position: absolute; inset: 0; border-radius: 50%; background: #2f2a7a; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; overflow: hidden; }
+  .call-face-back { transform: rotateY(180deg); }
+  @keyframes coinFlip { 0% { transform: rotateY(0deg); } 20% { transform: rotateY(0deg); } 30% { transform: rotateY(180deg); } 70% { transform: rotateY(180deg); } 80% { transform: rotateY(360deg); } 100% { transform: rotateY(360deg); } }
+
+  .textbox { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(8,6,40,0.82); padding: 22px 28px 20px; z-index: 10; cursor: pointer; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .name-tag { display: inline-block; background: #ffd166; color: #100c5c; font-size: 14px; font-weight: 700; padding: 4px 16px; border-radius: 3px 12px 3px 3px; margin-bottom: 8px; }
+  .dialogue-text { color: #fff; font-size: 19px; line-height: 1.55; max-width: 640px; min-height: 52px; max-height: 118px; overflow: hidden; white-space: pre-wrap; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .dialogue-text.narration { font-style: italic; color: #e4e2f7; }
+  .textbox-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .back-btn { color: rgba(255,255,255,0.28); font-size: 15px; font-weight: 700; cursor: default; padding: 2px 6px; outline: none; }
+  .back-btn.enabled { color: rgba(255,255,255,0.75); cursor: pointer; }
+  .next-arrow { color: #ffd166; font-size: 15px; font-weight: 700; animation: arrowBob 1s infinite; cursor: pointer; }
+  .next-arrow.pill { animation: none; border: 1px solid #ffd166; border-radius: 12px; padding: 3px 10px; font-size: 13px; }
+  @keyframes arrowBob { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+
+  .portrait-split-half { position: absolute; top: 0; bottom: 0; width: 50%; background-size: cover; background-position: center; }
+  .portrait-split-left { left: 0; }
+  .portrait-split-right { right: 0; }
+
+  .mcq-scrim { position: absolute; inset: 0; background: rgba(8,6,40,0.68); z-index: 6; pointer-events: none; }
+  .choice-stack { position: absolute; left: 8%; right: 8%; top: 8%; bottom: 190px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 8px; overflow-y: auto; overflow-x: visible; z-index: 20; user-select: none; -webkit-user-select: none; -moz-user-select: none; box-sizing: border-box; padding: 0 3px; }
+  .choice-bar { background: #f1efe8; color: #2c2c2a; text-align: left; padding: 13px 16px; border-radius: 8px; font-size: 14px; line-height: 1.4; cursor: pointer; border: 2px solid transparent; outline: none; user-select: none; -webkit-user-select: none; -moz-user-select: none; transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease; }
+  .choice-bar:hover { background: #e2dfd2; }
+  .choice-bar.selected { background: #100c5c; color: #fff; box-shadow: 0 0 0 2px #b8860b; }
+  .choice-bar.selected:hover { background: #100c5c; }
+
+  .rank-stack { position: absolute; left: 8%; right: 8%; top: 8%; bottom: 190px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 8px; overflow-y: auto; z-index: 20; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .rank-stack.split-bottom { top: 54%; }
+  .doc-card-wrap.split-top { bottom: 54%; }
+  .rank-bar { background: #2f5fd8; color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 15px; cursor: grab; border: 2px solid transparent; box-shadow: 0 2px 6px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 10px; outline: none; user-select: none; -webkit-user-select: none; -moz-user-select: none; transition: opacity 0.15s ease, border-color 0.15s ease; }
+  .rank-bar.dragging { opacity: 0.4; }
+  .rank-bar.unplaced { background: #2a3f7a; }
+  .rank-bar.placed { border-left: 3px solid #ffd166; }
+  .rank-grip { color: rgba(255,255,255,0.5); font-size: 14px; flex-shrink: 0; }
+  .rank-num { width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,0.22); color: rgba(255,255,255,0.75); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+  .rank-bar.placed .rank-num { background: #ffd166; color: #100c5c; }
+  .rank-hint { position: absolute; left: 8%; right: 8%; bottom: 194px; font-size: 12px; color: #6f6d9a; text-align: center; z-index: 20; }
+
+  .doc-card-wrap { position: absolute; left: 8%; right: 8%; top: 8%; bottom: 190px; display: flex; align-items: center; justify-content: center; z-index: 20; transition: opacity 0.2s ease, bottom 0.2s ease; }
+  .doc-card { background: rgba(244,241,232,0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; padding: 16px 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); max-height: 100%; overflow-y: auto; width: 100%; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .doc-title { font-size: 13px; font-weight: 700; color: #100c5c; margin: 0 0 8px; letter-spacing: 0.04em; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .doc-body { font-size: 15px; color: #33315c; line-height: 1.6; white-space: pre-wrap; margin: 0; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .orgchart-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .orgchart-row { display: flex; gap: 40px; }
+  .orgchart-person { display: flex; flex-direction: column; align-items: center; }
+  .orgchart-circle { width: 84px; height: 84px; border-radius: 50%; background: #d3d1c7; background-size: cover; background-position: center; }
+  .orgchart-circle.you { width: 96px; height: 96px; border: 4px solid #ffd166; }
+  .orgchart-line { width: 2px; height: 20px; background: #b4b2a9; }
+  .orgchart-name { font-size: 16px; color: #100c5c; margin: 8px 0 0; font-weight: 600; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .orgchart-name.you { font-size: 17px; font-weight: 700; }
+  .orgchart-role { font-size: 12px; color: #6f6d9a; margin: 2px 0 0; font-weight: 500; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+  .orgchart-title { font-size: 18px; font-weight: 700; color: #100c5c; margin: 0 0 20px; letter-spacing: 0.04em; }
+
+  .cam-area { position: absolute; top: 0; left: 0; right: 0; bottom: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: #3a3a55; padding: 16px; }
+  .cam-frame { width: 52%; aspect-ratio: 1/1; border-radius: 50%; overflow: hidden; background: #2a2a40; position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .cam-frame video, .cam-frame img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); position: relative; z-index: 1; }
+  .face-outline { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0.5; }
+  .cam-hint { color: #b8b6ec; font-size: 11px; text-align: center; padding: 0 16px; max-width: 260px; }
+  .cam-btn-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; z-index: 20; }
+
+  .text-input-row { display: flex; gap: 10px; align-items: flex-end; margin-top: 10px; }
+  .text-input { flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 10px 14px; color: #fff; font-size: 16px; outline: none; font-family: inherit; resize: none; min-height: 76px; max-height: 160px; line-height: 1.5; }
+  .text-input::placeholder { color: #9694c8; }
+  .text-input:focus { outline: none; border-color: #ffd166; box-shadow: none; }
+
+  button { font-family: inherit; font-size: 15px; border: none; background: #fff; color: #100c5c; border-radius: 20px; padding: 9px 20px; cursor: pointer; font-weight: 600; outline: none; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button:focus { outline: none; box-shadow: none; }
+  .btn-secondary { background: transparent !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.3) !important; }
+  .btn-gold { background: #ffd166 !important; color: #100c5c !important; }
+
+  .dialogue-text .inline-link { color: #ffd166; text-decoration: underline; pointer-events: auto; cursor: pointer; user-select: text; -webkit-user-select: text; -moz-user-select: text; }
+
+  .review-overlay { position: absolute; inset: 0; background: rgba(8,6,30,0.75); display: flex; align-items: center; justify-content: center; z-index: 110; padding: 24px; }
+  .review-card { background: rgba(8,6,30,0.92); border-radius: 10px; padding: 28px 30px; max-width: 560px; width: 100%; }
+  .review-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; }
+  .review-label { font-size: 13px; font-weight: 700; color: #ffd166; letter-spacing: 0.05em; margin: 0; }
+  .review-expand-btn { font-family: inherit; font-size: 12px; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: #b8b6ec; border-radius: 14px; padding: 5px 12px; cursor: pointer; outline: none; }
+  .review-textarea { width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 14px 16px; color: #fff; font-size: 16px; line-height: 1.6; font-family: inherit; resize: none; min-height: 300px; transition: min-height 0.2s ease; outline: none; }
+  .review-note { font-size: 13px; color: #b8b6ec; margin: 12px 0 0; }
+  .review-question { font-size: 12px; color: #9694c8; line-height: 1.5; margin: 0 0 12px; }
+  .review-btn-row { display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+
+  .name-confirm-card { background: rgba(8,6,30,0.92); border-radius: 10px; padding: 30px 34px; max-width: 420px; width: 100%; text-align: center; }
+  .name-confirm-label { font-size: 13px; font-weight: 700; color: #ffd166; letter-spacing: 0.05em; margin: 0 0 18px; }
+  .name-confirm-value { font-size: 22px; color: #fff; font-weight: 600; margin: 0 0 6px; }
+  .name-confirm-sub { font-size: 13px; color: #b8b6ec; margin: 0 0 24px; }
+
+  .answer-head-row { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; }
+  .answer-head-label { font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 0.04em; }
+  .locked-answer { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px 14px; color: #e4e2f7; font-size: 16px; line-height: 1.5; white-space: pre-wrap; user-select: none; -webkit-user-select: none; -moz-user-select: none; }
+
+  .resume-overlay { position: absolute; inset: 0; background: rgba(8,6,30,0.72); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
+  .resume-card { background: #f4f1e8; border-radius: 8px; padding: 22px 22px 18px; max-width: 320px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
+  .resume-title { font-size: 14px; font-weight: 700; color: #100c5c; margin: 0 0 8px; }
+  .resume-title.danger { color: #a32d2d; }
+  .resume-body { font-size: 12px; color: #4a4870; line-height: 1.6; margin: 0 0 18px; }
+  .resume-btn-row { display: flex; gap: 10px; justify-content: center; }
+  .resume-btn-row button.secondary { background: transparent; color: #6f6d9a; border: 1px solid #b4b2a9; }
+  .resume-btn-row button.danger { background: #a32d2d; color: #fff; }
+  .resume-confirm-input { width: 100%; box-sizing: border-box; border: 1px solid #b4b2a9; border-radius: 6px; padding: 8px 10px; font-size: 12px; font-family: inherit; margin-bottom: 12px; text-align: center; }
+
+  .mobile-block-overlay { position: fixed; inset: 0; background: rgba(8,6,30,0.9); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 24px; }
+  .mobile-block-card { background: #f4f1e8; border-radius: 8px; padding: 26px 20px 22px; max-width: 300px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
+  .mobile-block-icon { width: 40px; height: 40px; border-radius: 50%; background: #f5c4b3; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 18px; }
+  .mobile-block-title { font-size: 14px; font-weight: 700; color: #100c5c; margin: 0 0 8px; }
+  .mobile-block-body { font-size: 12px; color: #4a4870; line-height: 1.6; margin: 0; }
+</style>
+</head>
+<body>
+
+<div id="pageWrap">
+  <div id="progressOuter">
+    <div id="progressBar"><div id="progressFill"></div></div>
+    <div id="progressPct">0%</div>
+  </div>
+  <div class="status-indicator">
+    <p class="status-name" id="statusName">Candidate</p>
+    <p class="status-datetime" id="statusDatetime"></p>
+    <div class="status-conn-row">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-conn-label" id="statusConnLabel">Online</span>
+    </div>
+    <div class="status-save-row">
+      <span class="status-save-label" id="statusSaveLabel">Saved</span>
+    </div>
+  </div>
+  <div id="frame">
+    <div id="stage">
+      <div class="corner-cut"></div>
+      <div id="sceneRoot"></div>
+    </div>
+  </div>
+  <div class="version-tag" id="versionTag"></div>
+</div>
+
+<script>
+/* ==========================================================
+   FLOW_DATA — short showcase demo, built for sales/prospect
+   conversations. Fictional government agency ("Bureau of Business Services"),
+   fictional characters, no client-specific content anywhere.
+   Trimmed to ~5-8 minutes and written specifically to hit every
+   mechanic once: intro, personalization, a photo check-in, an
+   org-chart doc, a mission-brief doc, an MCQ with in-character
+   reactions, a two-character conflict scene with a split-portrait
+   resolution MCQ, an "urgent email" the candidate writes a short
+   free-text reply to (the only text box in the flow, there to show
+   the mechanic), an incident-report doc feeding a ranking question,
+   and a closing debrief. Nothing here is submitted anywhere -- see
+   the neutered submitAssessment() below.
+   ========================================================== */
+var FLOW_DATA = [
+  { id: "n01", sceneType: "narrative", character: "PIPER",
+    text: "Hi, I'm Nova! This is a short interactive demo of a simulation-based assessment platform we build for our clients.\n\nEverything you'll see here, the agency, the people, the situations, is entirely fictional and made up just for this walkthrough. The \"Bureau of Business Services\" is not a real government agency, and nobody in this demo is a real person.\n\nIt takes about 5 minutes. Ready?" },
+  { id: "n02", sceneType: "narrative", character: "PIPER",
+    text: "There are no right or wrong answers, and nothing you type here is saved, reviewed, or sent anywhere. It's just a tour of the mechanics: branching dialogue, documents, multiple choice, ranking, even a bit of office drama.\n\nLet's get you started!" },
+  { id: "q01", sceneType: "question", character: "PIPER", inputType: "text", scored: false, confirmStyle: "name",
+    text: "First, what should I call you? Go ahead and enter any name, first and last." },
+  { id: "q01b", sceneType: "question", character: "PIPER", inputType: "webcam", scored: false,
+    text: "One more quick thing, this is how we verify it's really you sitting the real assessment. Smile, and take a picture following the outline. Totally fine to skip it here." },
+  { id: "n_resilience", sceneType: "narrative", character: "PIPER",
+    text: "One more thing before we dive in, we know test takers sometimes lose their connection mid-assessment.\n\nEverything here saves automatically as you go, at every step, not just this one. So even if the internet drops or the page gets refreshed, as long as it's the same device, you pick up right where you actually left off, nothing lost.\n\nGo ahead, try it right now: refresh this page. Since you haven't moved past this point yet, you'll land right back here. Refresh again later in the demo and you'll land wherever you were then, same idea." },
+  { id: "n_orgintro", sceneType: "narrative", character: "PIPER", doc: { type: "orgchart" },
+    text: "Welcome aboard, {name}!\n\nFor this scenario, you're the new Regional Operations Officer at the Bureau of Business Services (BBS). It's a fictional national government agency that handles business permits and licensing.\n\nDirector Santos is the Regional Director and your direct supervisor. Ramon and Danilo are your team, they each run their own field-office projects and report to you.\n\nLet's dive in." },
+  { id: "n_desk", sceneType: "narrative", character: "NARRATOR", actionLabel: "Open document ▶",
+    text: "You sit down at your new desk and notice a document waiting for you." },
+  { id: "n05", sceneType: "narrative", character: "DOCUMENT", doc: { type: "letter", title: "MISSION BRIEF" }, actionLabel: "Close ▶", docOnly: true,
+    text: "Project: Self-Service Kiosk Rollout\n\nBBS is piloting self-service kiosks for permit renewals across 40 field offices this quarter. Early numbers are promising, but field-office heads are reporting mixed reactions: some staff have picked it up quickly, others are struggling, and a handful of long-time applicants have complained the kiosks feel impersonal.\n\nYour job is to keep the rollout on track while keeping both staff and the public on side." },
+  { id: "n_call", sceneType: "narrative", character: "MS. ALVAREZ", isCall: true, actionLabel: "Answer ▶",
+    text: "Director Santos Calling..." },
+  { id: "n_call2", sceneType: "narrative", character: "MS. ALVAREZ", isCall: true,
+    text: "Hey {name}, thanks for picking up! Quick one for you before your first meeting.\n\nWe can't roll the kiosks out to every office at once, so I want your read on where we focus first." },
+  { id: "q10", sceneType: "question", character: "MS. ALVAREZ", inputType: "mcq",
+    text: "Which offices should get the kiosks first?",
+    options: [
+      "The busiest offices in Metro Manila, since that's where the impact will be most visible.",
+      "Offices whose heads have already asked for the kiosks, since they'll onboard staff the fastest.",
+      "A small, deliberately mixed set, one high-volume Metro office, one provincial office, one that's historically resisted new systems, to see how the rollout actually behaves before scaling it."
+    ],
+    outcomes: [
+      "The busy Metro offices get moving right away, and it's a visible early win.",
+      "The eager offices are up and running fast, though it doesn't tell us much about the offices that'll actually be hardest to convert.",
+      "It's a slower start, but the mixed pilot surfaces the real friction points before they show up everywhere at once."
+    ] },
+  { id: "n_after_mcq", sceneType: "narrative", character: "MS. ALVAREZ",
+    text: "{{q10_outcome}}\n\nThanks, that's exactly what I needed. Head over to the 10am, Ramon and Danilo are expecting you." },
+  { id: "n_meeting_lead", sceneType: "narrative", character: "NARRATOR",
+    text: "You head into your first team meeting. A few minutes in, Ramon and Danilo start going back and forth, and it's drifting off-topic." },
+  { id: "n_conflict1", sceneType: "narrative", character: "PRIYA", beat: "DISAGREEMENT!", punch: true,
+    text: "Honestly, the kiosks are still glitching at three field offices. If we don't fix that first, none of the training we do is going to matter." },
+  { id: "n_conflict2", sceneType: "narrative", character: "DEION", beat: "PUSHBACK!", punch: true,
+    text: "The bugs are annoying but minor. The real problem is staff don't feel confident at the counter yet. Training first, the bug list can run in parallel." },
+  { id: "q_conflict_mcq", sceneType: "question", character: "NARRATOR", inputType: "mcq",
+    splitPortrait: { left: "bert_disagreement.png", right: "john_pushback.png" },
+    text: "The two of them are talking past each other. How do you refocus the meeting?",
+    options: [
+      "Let them keep going, it usually sorts itself out and you don't want to seem like you're taking sides on day one.",
+      "Acknowledge both concerns are real, propose the bug fixes and the training run in parallel starting this week, and assign an owner to each so the meeting can move on.",
+      "Quietly agree with Ramon after the meeting and redirect the team's priorities without saying so in the room.",
+      "Table the whole rollout discussion until the bugs are fixed, pushing training back."
+    ],
+    outcomes: [
+      "The debate winds down eventually, but a few minutes of the meeting are lost to it, and it's not clear either of them feels heard.",
+      "Both Ramon and Danilo visibly relax, they each got a real answer, and the meeting moves on with two clear owners.",
+      "The room settles for now, but Danilo notices the shift later and asks you about it privately.",
+      "Training slips a week, and Danilo's team is left waiting on a fix that isn't strictly required to start."
+    ] },
+  { id: "n_email_lead", sceneType: "narrative", character: "NARRATOR",
+    text: "Back at your desk, you see an email marked \"URGENT\" from Director Santos." },
+  { id: "q_email", sceneType: "narrative", character: "EMAIL", actionLabel: "Close ▶", docOnly: true,
+    doc: { type: "letter", title: "EMAIL · URGENT — ExeCom Update" },
+    text: "TO: {name_lower}@bbs.gov.ph\nFROM: santos@bbs.gov.ph\nSUBJECT: URGENT — ExeCom Update\n\n{name},\n\nThe Undersecretary wants a plain-language update on the kiosk rollout before tomorrow's ExeCom meeting, and I'm stuck in back-to-backs all afternoon.\n\nCan you send me a few sentences on how you'd explain the current status and the plan to someone with zero context? Keep it simple, they just want the headline.\n\nThanks, I owe you one.\n-Director Santos" },
+  { id: "q_email_reply", sceneType: "question", character: "NARRATOR", inputType: "text", scored: false, optional: true,
+    text: "Type your reply to Director Santos, a few plain-language sentences on where the rollout stands and what's next. (This is the one open-ended answer in the demo, just to show how the text box works. Nothing you type is saved or sent anywhere, and you can hit Skip.)" },
+  { id: "n_report_lead", sceneType: "narrative", character: "NARRATOR",
+    text: "You send your reply off. A little later, an incident report from the pilot offices lands on your desk." },
+  { id: "n_report", sceneType: "narrative", character: "REPORT", doc: { type: "report", title: "PILOT WEEK 1 — STATUS REPORT" }, actionLabel: "Close ▶", docOnly: true,
+    text: "Summary: Self-service kiosks are live at the 3 pilot field offices.\n\nImmediate issues: A system glitch is affecting roughly 1 in 20 permit submissions at the provincial office. Two staff members have flagged they don't feel confident troubleshooting it live in front of applicants.\n\nEarly signal: The busiest office has seen a small but real dip in sign-ups for the business-advisory mailing list, previously driven by counter-staff conversations.\n\nOpen items: A longer-term training plan, a public feedback loop, and a decision on whether to expand the pilot next month all still need to be scoped." },
+  { id: "q_ranking", sceneType: "question", character: "NARRATOR", inputType: "ranking",
+    text: "Based on the report, rank these from highest (1) to lowest (5) priority for this week.",
+    options: [
+      "Fix the system glitch affecting live permit submissions.",
+      "Coach the two staff members who don't feel confident troubleshooting in front of applicants.",
+      "Design a plan to recover the dip in advisory mailing-list sign-ups.",
+      "Build out the longer-term training curriculum.",
+      "Decide whether to expand the pilot next month."
+    ] },
+  { id: "n_debrief_lead", sceneType: "narrative", character: "PIPER",
+    text: "Nice work, {name}! That's the core of what we build: a photo check-in, documents and emails you read in-scene, and a written reply you had to compose yourself. Then multiple choice with real in-character reactions, a ranking call, and a moment of tension between two people you had to navigate, not just describe." },
+  { id: "n30demo", sceneType: "narrative", character: "PIPER", actionLabel: "Finish demo ▶",
+    text: "And that's the demo! In a real assessment this would run 30-45 questions deep, fully tailored to your organization's own competencies, characters, and scenarios. Every answer would flow straight into a reviewer dashboard for grading.\n\nClick below to wrap up." },
+  { id: "n31demo", sceneType: "narrative", character: "PIPER", isFinal: true,
+    text: "Thanks for trying it out, {name}! Nothing from this session was saved or sent anywhere, and everything in it, the agency, the people, the situations, was entirely fictional.\n\nWant this built for your team's competencies and scenarios?\nEmail hello@fourthwallglobal.com or visit fourthwallglobal.com.\nOtherwise, feel free to close this window." }
+];
+
+var PEOPLE = {
+  "MS. ALVAREZ": { name: "Director Santos" },
+  "PRIYA": { name: "Ramon" },
+  "DEION": { name: "Danilo" },
+  "PIPER": { name: "Nova" },
+  "DOCUMENT": { name: "Document" },
+  "REPORT": { name: "Report" },
+  "EMAIL": { name: "Email" },
+  "NARRATOR": { name: "" }
+};
+
+var state = { fullName: "Candidate", preferredName: null, photoDataUrl: null, startedAt: null };
+var queueIndex = -1;
+var answers = {};
+var STORAGE_KEY = "showcase_demo_progress_v1";
+var lastSavedAt = null;
+
+function saveProgress() {
+  try {
+    lastSavedAt = new Date();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      queueIndex: queueIndex,
+      answers: answers,
+      fullName: state.fullName,
+      preferredName: state.preferredName,
+      startedAt: state.startedAt,
+      lastSavedAt: lastSavedAt.toISOString()
+    }));
+    updateStatusIndicator();
+  } catch (e) { /* storage unavailable, fail silently */ }
+}
+
+function loadProgress() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+
+function clearProgress() {
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+}
+
+/* ---------- Status indicator ---------- */
+function updateStatusIndicator() {
+  document.getElementById("statusName").textContent = state.fullName;
+  var now = new Date();
+  var dateStr = now.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  var timeStr = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  document.getElementById("statusDatetime").textContent = dateStr + " · " + timeStr;
+
+  var online = navigator.onLine;
+  document.getElementById("statusDot").classList.toggle("offline", !online);
+  document.getElementById("statusConnLabel").textContent = online ? "Online" : "Offline";
+
+  var saveLabel = document.getElementById("statusSaveLabel");
+  if (online) {
+    saveLabel.textContent = lastSavedAt ? "Saved" : "Not saved yet";
+    saveLabel.classList.remove("warn");
+  } else {
+    var savedTimeStr = lastSavedAt ? lastSavedAt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : null;
+    saveLabel.textContent = savedTimeStr ? ("Saved " + savedTimeStr + ", go online") : "Not saved, go online";
+    saveLabel.classList.add("warn");
+  }
+}
+updateStatusIndicator();
+setInterval(updateStatusIndicator, 1000);
+window.addEventListener("online", updateStatusIndicator);
+window.addEventListener("offline", updateStatusIndicator);
+
+/* Portrait art lookup — drop files into /portraits/ using these names.
+   Missing files fall back to the existing placeholder/icon, nothing breaks. */
+var PORTRAIT_BASE = "portraits/";
+var PORTRAIT_FILES = {
+  n01: "diti_neutral.png", n02: "diti_warm.png", q01: "diti_warm.png", q01b: "diti_warm.png", n_resilience: "diti_warm.png",
+  n_orgintro: "diti_warm.png",
+  n_debrief_lead: "diti_warm.png",
+  n30demo: "diti_warm.png", n31demo: "diti_warm.png",
+  n_call: "santos_oncall.png", n_call2: "santos_oncall.png",
+  q10: "santos_pleased.png", n_after_mcq: "santos_neutral.png",
+  n_desk: "scene_desk.png", n05: "scene_desk.png",
+  n_meeting_lead: "scene_meetingroom2.png",
+  n_conflict1: "bert_disagreement.png", n_conflict2: "john_pushback.png",
+  q_conflict_mcq: "scene_meetingroom2.png",
+  n_email_lead: "scene_desk.png", q_email: "scene_desk.png", q_email_reply: "scene_desk.png",
+  n_report_lead: "scene_desk.png", n_report: "scene_desk.png",
+  q_ranking: "scene_desk.png"
+};
+
+/* Warms the browser cache for every portrait/scene image up front, in the
+   background, so scenes later in the flow don't show a visible load stall
+   the first time their image is needed. Runs after the very first scene
+   has already started rendering (via requestIdleCallback, falling back to
+   a short timeout) so it never competes with or delays the initial paint.
+   Safe to call once; images already cached are effectively free re-fetches. */
+function preloadAllPortraits() {
+  var seen = {};
+  Object.keys(PORTRAIT_FILES).forEach(function(key) {
+    var file = PORTRAIT_FILES[key];
+    if (seen[file]) return;
+    seen[file] = true;
+    var img = new Image();
+    img.src = PORTRAIT_BASE + file;
+  });
+}
+if (window.requestIdleCallback) {
+  requestIdleCallback(preloadAllPortraits, { timeout: 2000 });
+} else {
+  setTimeout(preloadAllPortraits, 800);
+}
+
+document.getElementById("versionTag").textContent = "Demo build · " + new Date().getFullYear();
+
+/* Crossfades to a newly-mounted scene without ever exposing #frame's own
+   background. The old fade-out-then-swap-then-fade-in approach left a gap
+   where #sceneRoot was empty, showing the frame's navy background through
+   (the "blue flash"). Instead, the new scene mounts as a layer on top of
+   the old one (still fully opaque) and only the new layer fades in; the
+   old layer is removed only after the fade completes, so something is
+   always covering the frame at every point in the transition. */
+function crossfadeMount(mountFn) {
+  var root = document.getElementById("sceneRoot");
+  var oldChildren = Array.prototype.slice.call(root.children);
+  mountFn();
+  var allChildren = Array.prototype.slice.call(root.children);
+  var incoming = allChildren[allChildren.length - 1];
+  if (!incoming) return;
+  incoming.style.opacity = "0";
+  incoming.style.transition = "opacity 0.3s ease";
+  incoming.style.zIndex = "2";
+  oldChildren.forEach(function(c) { c.style.zIndex = "1"; });
+  requestAnimationFrame(function() {
+    incoming.style.opacity = "1";
+  });
+  setTimeout(function() {
+    oldChildren.forEach(function(c) { if (c.parentNode === root) { root.removeChild(c); } });
+    incoming.style.zIndex = "";
+    incoming.style.transition = "";
+    incoming.style.opacity = "";
+  }, 320);
+}
+
+function advance() {
+  queueIndex++;
+  if (queueIndex >= FLOW_DATA.length) { return; }
+  var pct = Math.round((queueIndex / (FLOW_DATA.length - 1)) * 100);
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressPct").textContent = pct + "%";
+  crossfadeMount(function() { mountFullbleedScene(FLOW_DATA[queueIndex], queueIndex, true, false); });
+}
+
+function openNodeAt(idx, startAtEnd) {
+  if (idx < 0) return;
+  var isLive = (idx === queueIndex);
+  document.getElementById("sceneRoot").innerHTML = "";
+  mountFullbleedScene(FLOW_DATA[idx], idx, isLive, !!startAtEnd);
+}
+
+function sceneComplete(node, payload) {
+  answers[node.id] = payload;
+  if (node.id === "q01") {
+    state.fullName = payload.value;
+    // "Started" is measured from the first real question, not the
+    // onboarding/instructions screens before it -- matches how a reviewer
+    // would think about "how long did the assessment take."
+    if (!state.startedAt) { state.startedAt = new Date().toISOString(); }
+  }
+  if (node.id === "q02" && payload.value) {
+    // q02 is "how should we address you day-to-day" -- the nickname they
+    // give here, not their legal first name from q01, is what {name}
+    // should use everywhere after this point.
+    state.preferredName = payload.value;
+  }
+  if (node.id === "n30") { submitAssessment(); }
+  advance();
+  if (queueIndex >= FLOW_DATA.length - 1) { clearProgress(); } else { saveProgress(); }
+}
+
+/* This is a standalone sales/prospect demo -- no assessor backend, no
+   submission, nothing saved server-side. Kept as a no-op (rather than
+   removed) so the engine code above it doesn't need touching if this
+   file is ever synced from the real assessment-app.html again. */
+function submitAssessment() {}
+
+function fillText(text) {
+  var displayName = state.preferredName || state.fullName.split(" ")[0];
+  var out = text.split("{name}").join(displayName);
+  out = out.split("{name_lower}").join(displayName.toLowerCase());
+  out = out.split("{full_name}").join(state.fullName);
+  out = out.replace(/\{\{(q\d+)_(answer|outcome)\}\}/g, function(m, qid, kind) {
+    var a = answers[qid];
+    if (!a) return "";
+    if (kind === "answer") { return a.value; }
+    var srcNode = null;
+    for (var i = 0; i < FLOW_DATA.length; i++) { if (FLOW_DATA[i].id === qid) { srcNode = FLOW_DATA[i]; break; } }
+    if (!srcNode || !srcNode.outcomes) return "";
+    var oi = srcNode.options.indexOf(a.value);
+    return oi >= 0 ? srcNode.outcomes[oi] : "";
+  });
+  return out;
+}
+
+/* Splits a block of text into sentences without ever dropping characters.
+   Walks the string manually rather than relying on a single regex match —
+   a period inside a decimal number (e.g. "1.5") or abbreviation is only
+   treated as a sentence end if followed by whitespace/end-of-string AND
+   isn't immediately flanked by digits on both sides. Anything left over
+   after the loop (including text with no terminal punctuation at all)
+   is always appended, so no content can silently vanish. */
+function splitSentences(text) {
+  var sentences = [];
+  var start = 0;
+  var i = 0;
+  while (i < text.length) {
+    var ch = text.charAt(i);
+    if (ch === "." || ch === "!" || ch === "?") {
+      var prevIsDigit = i > 0 && /[0-9]/.test(text.charAt(i - 1));
+      var nextIsDigit = i < text.length - 1 && /[0-9]/.test(text.charAt(i + 1));
+      if (ch === "." && prevIsDigit && nextIsDigit) { i++; continue; }
+      var j = i + 1;
+      while (j < text.length && /[.!?]/.test(text.charAt(j))) { j++; }
+      if (j >= text.length || /\s/.test(text.charAt(j))) {
+        var k = j;
+        while (k < text.length && /\s/.test(text.charAt(k))) { k++; }
+        sentences.push(text.slice(start, k));
+        start = k;
+        i = start;
+        continue;
+      }
+    }
+    i++;
+  }
+  if (start < text.length) { sentences.push(text.slice(start)); }
+  return sentences;
+}
+
+/* Splits node.text into display chunks: each \n\n block becomes one or
+   more "pages" of roughly 4 lines, so long paragraphs auto-paginate.
+   Chunks are built at sentence boundaries so a page never cuts off
+   mid-sentence — a single sentence longer than the max just runs long.
+   A block prefixed with "~" is narrator narration (italic, no name tag)
+   even inside a node whose main character is someone else. Any node
+   whose character is NARRATOR is always italicized, no "~" needed. */
+var CHUNK_MAX_CHARS = 170;
+function buildChunks(node) {
+  var blocks = fillText(node.text).split("\n\n");
+  var chunks = [];
+  var forceNarration = node.character === "NARRATOR";
+  blocks.forEach(function(block) {
+    var hasTilde = block.charAt(0) === "~";
+    var isNarration = forceNarration || hasTilde;
+    var text = hasTilde ? block.slice(1).trim() : block;
+    var sentences = splitSentences(text);
+    if (sentences.length === 0) { sentences = [text]; }
+    var cur = "";
+    var pieces = [];
+    sentences.forEach(function(s) {
+      var next = cur ? cur + s : s;
+      if (next.trim().length > CHUNK_MAX_CHARS && cur) { pieces.push(cur.trim()); cur = s; }
+      else { cur = next; }
+    });
+    if (cur.trim()) pieces.push(cur.trim());
+    if (pieces.length === 0) pieces.push("");
+    pieces.forEach(function(p) { chunks.push({ text: p, narration: isNarration }); });
+  });
+  return chunks;
+}
+
+/* ---------- Document / report / org-chart card ---------- */
+function buildOrgChartCard() {
+  var wrap = document.createElement("div");
+  var title = document.createElement("p");
+  title.className = "orgchart-title";
+  title.textContent = "ORG CHART";
+  wrap.appendChild(title);
+
+  function person(name, role, isYou, portraitFile) {
+    var p = document.createElement("div");
+    p.className = "orgchart-person";
+    var circ = document.createElement("div");
+    circ.className = "orgchart-circle" + (isYou ? " you" : "");
+    if (isYou && state.photoDataUrl) {
+      circ.style.backgroundImage = "url(" + state.photoDataUrl + ")";
+    } else if (isYou) {
+      circ.style.background = "#7f77dd";
+      circ.style.display = "flex";
+      circ.style.alignItems = "center";
+      circ.style.justifyContent = "center";
+      circ.innerHTML = '<svg width="42%" height="42%" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
+    } else if (portraitFile) {
+      var orgImg = new Image();
+      orgImg.onload = function() {
+        circ.style.backgroundImage = "url(" + PORTRAIT_BASE + portraitFile + ")";
+        circ.style.backgroundSize = "cover";
+        circ.style.backgroundPosition = "center";
+      };
+      orgImg.src = PORTRAIT_BASE + portraitFile;
+    }
+    var label = document.createElement("p");
+    label.className = "orgchart-name" + (isYou ? " you" : "");
+    label.textContent = name;
+    var roleLabel = document.createElement("p");
+    roleLabel.className = "orgchart-role";
+    roleLabel.textContent = role;
+    p.appendChild(circ);
+    p.appendChild(label);
+    p.appendChild(roleLabel);
+    return p;
+  }
+
+  var col = document.createElement("div");
+  col.className = "orgchart-col";
+  var line1 = document.createElement("div"); line1.className = "orgchart-line";
+  var line2 = document.createElement("div"); line2.className = "orgchart-line";
+  var row = document.createElement("div"); row.className = "orgchart-row";
+  row.appendChild(person("Danilo", "Team member", false, "john_neutral.png"));
+  row.appendChild(person("Ramon", "Team member", false, "bert_neutral.png"));
+  col.appendChild(person("Director Santos", "Regional Director", false, "santos_neutral.png"));
+  col.appendChild(line1);
+  col.appendChild(person(state.fullName.split(" ")[0] || "You", "Regional Ops Officer", true));
+  col.appendChild(line2);
+  col.appendChild(row);
+  wrap.appendChild(col);
+  return wrap;
+}
+
+function buildDocCard(node) {
+  var wrap = document.createElement("div");
+  wrap.className = "doc-card-wrap";
+  var card = document.createElement("div");
+  card.className = "doc-card";
+  if (node.doc.type === "orgchart") {
+    card.appendChild(buildOrgChartCard());
+  } else {
+    var title = document.createElement("p");
+    title.className = "doc-title";
+    title.textContent = node.doc.title || "";
+    var body = document.createElement("p");
+    body.className = "doc-body";
+    body.textContent = fillText(node.docText || node.text);
+    card.appendChild(title);
+    card.appendChild(body);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* Keeps the floating doc card from overlapping the textbox/answer area
+   below it. .doc-card-wrap has a fixed CSS fallback (bottom: 190px) for
+   the initial paint, but the textbox's real height varies (email reply
+   box, expand toggle, locked-answer view, etc.), so once the textbox is
+   in the DOM we measure it and push the card up to clear it exactly. */
+function reflowDocCard(wrap) {
+  var docWrap = wrap.querySelector(".doc-card-wrap");
+  var textboxEl = wrap.querySelector(".textbox");
+  if (!docWrap || !textboxEl) return;
+  requestAnimationFrame(function() {
+    if (docWrap.style.pointerEvents === "none") return; // intentionally hidden (expanded)
+    var h = textboxEl.offsetHeight;
+    docWrap.style.bottom = (h + 16) + "px";
+  });
+}
+
+/* ---------- Full-bleed Ace Attorney style scene ---------- */
+function mountFullbleedScene(node, idx, isLive, startAtEnd) {
+  var root = document.getElementById("sceneRoot");
+  var wrap = document.createElement("div");
+  wrap.className = "fullbleed-scene";
+
+  if (node.inputType === "webcam" && isLive) {
+    mountWebcamScene(node, wrap, root);
+    return;
+  }
+
+  var portrait = document.createElement("div");
+  portrait.className = "portrait-area" + (node.punch ? " punch" : "");
+  if (node.isCall) {
+    var callWrap = document.createElement("div");
+    callWrap.className = "call-avatar-wrap";
+    var ring1 = document.createElement("div"); ring1.className = "call-ring";
+    var ring2 = document.createElement("div"); ring2.className = "call-ring r2";
+    var ring3 = document.createElement("div"); ring3.className = "call-ring r3";
+    var coin = document.createElement("div");
+    coin.className = "call-coin";
+    var faceFront = document.createElement("div");
+    faceFront.className = "call-face call-face-front";
+    var faceBack = document.createElement("div");
+    faceBack.className = "call-face call-face-back";
+    faceBack.innerHTML = '<svg width="80" height="80" viewBox="0 0 24 24" fill="#ffd166"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+    coin.appendChild(faceFront);
+    coin.appendChild(faceBack);
+    var callFile = PORTRAIT_FILES[node.id];
+    if (callFile) {
+      var callImg = new Image();
+      callImg.onload = function() {
+        faceFront.style.backgroundImage = "url(" + PORTRAIT_BASE + callFile + ")";
+        faceFront.style.backgroundSize = "cover";
+        faceFront.style.backgroundPosition = "center";
+      };
+      callImg.src = PORTRAIT_BASE + callFile;
+    }
+    callWrap.appendChild(ring1);
+    callWrap.appendChild(ring2);
+    callWrap.appendChild(ring3);
+    callWrap.appendChild(coin);
+    portrait.appendChild(callWrap);
+  } else if (node.splitPortrait) {
+    var leftHalf = document.createElement("div");
+    leftHalf.className = "portrait-split-half portrait-split-left";
+    var rightHalf = document.createElement("div");
+    rightHalf.className = "portrait-split-half portrait-split-right";
+    var leftImg = new Image();
+    leftImg.onload = function() { leftHalf.style.backgroundImage = "url(" + PORTRAIT_BASE + node.splitPortrait.left + ")"; };
+    leftImg.src = PORTRAIT_BASE + node.splitPortrait.left;
+    var rightImg = new Image();
+    rightImg.onload = function() { rightHalf.style.backgroundImage = "url(" + PORTRAIT_BASE + node.splitPortrait.right + ")"; };
+    rightImg.src = PORTRAIT_BASE + node.splitPortrait.right;
+    portrait.appendChild(leftHalf);
+    portrait.appendChild(rightHalf);
+  } else {
+    // No visible placeholder while the real portrait loads -- on a slow
+    // connection this used to show literal "X portrait (placeholder)" text,
+    // which read as a broken/debug state rather than just a brief load.
+    // The scene keeps its neutral background until the image swaps in.
+    var ph = document.createElement("div");
+    ph.className = "portrait-placeholder";
+    var portraitFile = PORTRAIT_FILES[node.id];
+    if (portraitFile) {
+      var portraitImg = new Image();
+      portraitImg.onload = function() {
+        ph.remove();
+        portrait.style.backgroundImage = "url(" + PORTRAIT_BASE + portraitFile + ")";
+        portrait.style.backgroundSize = "cover";
+        portrait.style.backgroundPosition = "center";
+      };
+      portraitImg.src = PORTRAIT_BASE + portraitFile;
+    }
+  }
+
+  var beatEl = document.createElement("div");
+  beatEl.className = "beat-label";
+  if (node.beat) { beatEl.textContent = node.beat; }
+
+  wrap.appendChild(portrait);
+  wrap.appendChild(beatEl);
+
+  if (node.doc) {
+    var docCardWrapEl = buildDocCard(node);
+    if (node.inputType === "ranking") { docCardWrapEl.classList.add("split-top"); }
+    wrap.appendChild(docCardWrapEl);
+  }
+
+  root.appendChild(wrap);
+
+  setTimeout(function() { if (node.beat) { beatEl.classList.add("show"); } }, 150);
+
+  var speakerName = PEOPLE[node.character] ? PEOPLE[node.character].name : "";
+
+  // Doc-only nodes (Mission Brief, the report): the full text already sits
+  // in the card above, so skip the typed re-read entirely — just a Close arrow.
+  if (node.docOnly) {
+    var textboxDO = document.createElement("div");
+    textboxDO.className = "textbox";
+    var footDO = document.createElement("div");
+    footDO.className = "textbox-foot";
+    var backDO = document.createElement("div");
+    backDO.className = "back-btn";
+    backDO.textContent = "◀ Back";
+    var arrowDO = document.createElement("div");
+    arrowDO.className = "next-arrow pill";
+    arrowDO.textContent = node.actionLabel || "▶";
+    arrowDO.addEventListener("click", function(e) {
+      e.stopPropagation();
+      if (!isLive) { openNodeAt(idx + 1, false); return; }
+      sceneComplete(node, { type: "continue" });
+    });
+    footDO.appendChild(backDO);
+    footDO.appendChild(arrowDO);
+    textboxDO.appendChild(footDO);
+    wrap.appendChild(textboxDO);
+    return;
+  }
+
+  // Email nodes: the full message already sits in the doc card above,
+  // so skip the typed re-read and drop straight into the reply box.
+  if (node.skipDialoguePacing && isLive && node.sceneType === "question") {
+    renderInputStage(node, wrap, speakerName, "Reply below.", idx);
+    return;
+  }
+
+  // Ranking nodes: the drag list should be visible immediately,
+  // no separate click-through of the prompt line first.
+  if (node.inputType === "ranking" && isLive && node.sceneType === "question") {
+    renderInputStage(node, wrap, speakerName, fillText(node.text), idx);
+    return;
+  }
+
+  var chunks = buildChunks(node);
+  var pIdx = startAtEnd ? chunks.length - 1 : 0;
+  var typing = false;
+  var typeTimer = null;
+
+  var textbox = document.createElement("div");
+  textbox.className = "textbox";
+  var nameTag = null;
+  var dialogue = document.createElement("div");
+  dialogue.className = "dialogue-text";
+  var foot = document.createElement("div");
+  foot.className = "textbox-foot";
+  var backBtn = document.createElement("div");
+  backBtn.className = "back-btn";
+  backBtn.textContent = "◀ Back";
+  var arrow = document.createElement("div");
+  foot.appendChild(backBtn);
+  foot.appendChild(arrow);
+
+  textbox.appendChild(dialogue);
+  textbox.appendChild(foot);
+  wrap.appendChild(textbox);
+
+  // The action-label pill (e.g. "Complete Assessment ▶") should only ever
+  // appear on the LAST page of a multi-sentence narrative beat — showing it
+  // on earlier pages makes clicking look like it did nothing, since the
+  // label stays the same but the click just advances to the next line.
+  function updateArrowLabel() {
+    var isLastChunk = pIdx >= chunks.length - 1;
+    if (node.isFinal && isLastChunk) {
+      arrow.className = "";
+      arrow.textContent = "";
+      arrow.style.visibility = "hidden";
+    } else if (node.actionLabel && isLastChunk) {
+      arrow.style.visibility = "";
+      arrow.className = "next-arrow pill";
+      arrow.textContent = node.actionLabel;
+    } else {
+      arrow.style.visibility = "";
+      arrow.className = "next-arrow";
+      arrow.textContent = "Next ▶";
+    }
+  }
+
+  // Turn the contact email / website in the closing text into real,
+  // clickable (and selectable/copyable) links once a line is fully typed.
+  function linkifyContacts(el) {
+    if (el.dataset.linked) return;
+    var text = el.textContent;
+    var out = text.replace(/(hello@fourthwallglobal\.com)|(fourthwallglobal\.com)/g, function(m, email) {
+      return email
+        ? '<a class="inline-link" href="mailto:hello@fourthwallglobal.com">hello@fourthwallglobal.com</a>'
+        : '<a class="inline-link" href="https://fourthwallglobal.com" target="_blank" rel="noopener">fourthwallglobal.com</a>';
+    });
+    if (out !== text) { el.innerHTML = out; el.dataset.linked = "1"; }
+  }
+
+  function updateSpeakerTag() {
+    var isNarr = chunks[pIdx] && chunks[pIdx].narration;
+    if (nameTag) { nameTag.remove(); nameTag = null; }
+    if (speakerName && !isNarr) {
+      nameTag = document.createElement("div");
+      nameTag.className = "name-tag";
+      nameTag.textContent = speakerName;
+      textbox.insertBefore(nameTag, dialogue);
+    }
+    dialogue.classList.toggle("narration", !!isNarr);
+  }
+
+  function typeParagraph() {
+    backBtn.classList.toggle("enabled", pIdx > 0);
+    updateArrowLabel();
+    updateSpeakerTag();
+    dialogue.textContent = "";
+    delete dialogue.dataset.linked;
+    var text = chunks[pIdx].text;
+    var ci = 0;
+    typing = true;
+    if (typeTimer) clearInterval(typeTimer);
+    typeTimer = setInterval(function() {
+      if (ci >= text.length) { clearInterval(typeTimer); typing = false; linkifyContacts(dialogue); return; }
+      dialogue.textContent += text.charAt(ci);
+      ci++;
+    }, 12);
+  }
+  typeParagraph();
+
+  backBtn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (typing) return;
+    if (pIdx > 0) { pIdx--; typeParagraph(); }
+  });
+
+  // Clicking the textbox only skips the typing animation; it never
+  // advances the conversation. Only the arrow does that.
+  textbox.addEventListener("click", function(e) {
+    if (e.target.closest(".inline-link")) return;
+    if (typing) { clearInterval(typeTimer); dialogue.textContent = chunks[pIdx].text; typing = false; linkifyContacts(dialogue); }
+  });
+
+  arrow.addEventListener("click", function(e) {
+    e.stopPropagation();
+    if (typing) { clearInterval(typeTimer); dialogue.textContent = chunks[pIdx].text; typing = false; linkifyContacts(dialogue); return; }
+    if (pIdx < chunks.length - 1) { pIdx++; typeParagraph(); }
+    else { advancePastDialogue(); }
+  });
+
+  function advancePastDialogue() {
+    if (!isLive) { openNodeAt(idx + 1, false); return; }
+    if (node.sceneType === "narrative") { sceneComplete(node, { type: "continue" }); return; }
+    textbox.style.cursor = "default";
+    textbox.replaceWith(textbox.cloneNode(false));
+    renderInputStage(node, wrap, speakerName, chunks[chunks.length - 1].text, idx);
+  }
+}
+
+/* Full-answer review popup for free-text questions: shows the typed
+   answer in a bigger editable box, expandable, before it locks in. */
+function showAnswerReview(text, questionText, onConfirm) {
+  var stage = document.getElementById("stage");
+  var overlay = document.createElement("div");
+  overlay.className = "review-overlay";
+  var card = document.createElement("div");
+  card.className = "review-card";
+  var head = document.createElement("div");
+  head.className = "review-head";
+  var label = document.createElement("p");
+  label.className = "review-label";
+  label.textContent = "REVIEW YOUR ANSWER";
+  var expandBtn = document.createElement("button");
+  expandBtn.className = "review-expand-btn";
+  expandBtn.textContent = "Expand";
+  head.appendChild(label);
+  head.appendChild(expandBtn);
+  var question = document.createElement("p");
+  question.className = "review-question";
+  question.textContent = questionText || "";
+  var ta = document.createElement("textarea");
+  ta.className = "review-textarea";
+  ta.value = text;
+  var note = document.createElement("p");
+  note.className = "review-note";
+  note.textContent = "Once confirmed, this answer can't be edited again.";
+  var btnRow = document.createElement("div");
+  btnRow.className = "review-btn-row";
+  var confirmBtn = document.createElement("button");
+  confirmBtn.className = "btn-gold";
+  confirmBtn.textContent = "Confirm and send";
+  btnRow.appendChild(confirmBtn);
+  card.appendChild(head);
+  if (questionText) { card.appendChild(question); }
+  card.appendChild(ta);
+  card.appendChild(note);
+  card.appendChild(btnRow);
+  overlay.appendChild(card);
+  stage.appendChild(overlay);
+  ta.focus();
+
+  var expanded = false;
+  expandBtn.addEventListener("click", function() {
+    expanded = !expanded;
+    ta.style.minHeight = expanded ? "600px" : "300px";
+    expandBtn.textContent = expanded ? "Collapse" : "Expand";
+  });
+  confirmBtn.addEventListener("click", function() {
+    if (!ta.value.trim()) return;
+    overlay.remove();
+    onConfirm(ta.value.trim());
+  });
+}
+
+/* Lightweight confirm popup for short answers (name / nickname) —
+   just shows what was typed back instead of a full review box. */
+function showNameConfirm(value, onEdit, onConfirm) {
+  var stage = document.getElementById("stage");
+  var overlay = document.createElement("div");
+  overlay.className = "review-overlay";
+  var card = document.createElement("div");
+  card.className = "name-confirm-card";
+  var label = document.createElement("p");
+  label.className = "name-confirm-label";
+  label.textContent = "CONFIRM YOUR ANSWER";
+  var val = document.createElement("p");
+  val.className = "name-confirm-value";
+  val.textContent = value;
+  var sub = document.createElement("p");
+  sub.className = "name-confirm-sub";
+  sub.textContent = "Is this correct?";
+  var row = document.createElement("div");
+  row.className = "review-btn-row";
+  row.style.justifyContent = "center";
+  var editBtn = document.createElement("button");
+  editBtn.className = "btn-secondary";
+  editBtn.textContent = "Edit";
+  var yesBtn = document.createElement("button");
+  yesBtn.className = "btn-gold";
+  yesBtn.textContent = "Yes, that's correct";
+  row.appendChild(editBtn);
+  row.appendChild(yesBtn);
+  card.appendChild(label);
+  card.appendChild(val);
+  card.appendChild(sub);
+  card.appendChild(row);
+  overlay.appendChild(card);
+  stage.appendChild(overlay);
+
+  editBtn.addEventListener("click", function() { overlay.remove(); onEdit(); });
+  yesBtn.addEventListener("click", function() { overlay.remove(); onConfirm(); });
+}
+
+function renderInputStage(node, wrap, speakerName, lastParaText, idx) {
+  function buildFoot(onBack) {
+    var foot = document.createElement("div");
+    foot.className = "textbox-foot";
+    var backBtn = document.createElement("div");
+    backBtn.className = "back-btn enabled";
+    backBtn.textContent = "◀ Back";
+    backBtn.addEventListener("click", onBack);
+    foot.appendChild(backBtn);
+    return foot;
+  }
+
+  function maybeNameTag(box) {
+    if (speakerName) {
+      var t = document.createElement("div");
+      t.className = "name-tag";
+      t.textContent = speakerName;
+      box.appendChild(t);
+    }
+  }
+
+  function pressFeedback(bar) {
+    bar.addEventListener("mousedown", function() { bar.style.transform = "scale(0.97)"; });
+    bar.addEventListener("mouseup", function() { bar.style.transform = "scale(1)"; });
+    bar.addEventListener("mouseleave", function() { bar.style.transform = "scale(1)"; });
+  }
+
+  var already = answers[node.id];
+  var isLiveScene = (idx === queueIndex);
+
+  if (node.inputType === "text") {
+    var textbox = document.createElement("div");
+    textbox.className = "textbox";
+    textbox.style.cursor = "default";
+    maybeNameTag(textbox);
+    var dialogue = document.createElement("div");
+    dialogue.className = "dialogue-text";
+    dialogue.textContent = lastParaText;
+    var foot = buildFoot(function() { openNodeAt(idx, true); });
+    textbox.appendChild(dialogue);
+
+    if (already) {
+      var lockedRow = document.createElement("div");
+      lockedRow.className = "text-input-row";
+      var lockedBox = document.createElement("div");
+      lockedBox.className = "locked-answer";
+      lockedBox.style.flex = "1";
+      lockedBox.textContent = already.value;
+      lockedRow.appendChild(lockedBox);
+      textbox.appendChild(lockedRow);
+      if (isLiveScene) {
+        var nextArrowLocked = document.createElement("div");
+        nextArrowLocked.className = "next-arrow pill";
+        nextArrowLocked.textContent = "Next ▶";
+        nextArrowLocked.addEventListener("click", function() { advance(); });
+        foot.appendChild(nextArrowLocked);
+      } else {
+        foot.appendChild(document.createElement("div"));
+      }
+      textbox.appendChild(foot);
+      wrap.appendChild(textbox);
+      reflowDocCard(wrap);
+      return;
+    }
+
+    var headRow = document.createElement("div");
+    headRow.className = "answer-head-row";
+    var headLabel = document.createElement("span");
+    headLabel.className = "answer-head-label";
+    headLabel.textContent = "YOUR ANSWER";
+    var expandBtn = document.createElement("button");
+    expandBtn.className = "review-expand-btn";
+    expandBtn.textContent = "Expand";
+    headRow.appendChild(headLabel);
+    headRow.appendChild(expandBtn);
+    textbox.appendChild(headRow);
+
+    var row = document.createElement("div");
+    row.className = "text-input-row";
+    row.style.marginTop = "0";
+    var input = document.createElement("textarea");
+    input.className = "text-input";
+    input.rows = 3;
+    input.placeholder = "Type your answer...";
+    input.style.minHeight = "100px";
+    var draftKey = "showcase_demo_draft_" + node.id;
+    var savedDraft = localStorage.getItem(draftKey);
+    if (savedDraft) { input.value = savedDraft; }
+    input.addEventListener("input", function() {
+      localStorage.setItem(draftKey, input.value);
+    });
+    var expanded = false;
+    expandBtn.addEventListener("click", function() {
+      expanded = !expanded;
+      input.style.minHeight = expanded ? "300px" : "100px";
+      expandBtn.textContent = expanded ? "Collapse" : "Expand";
+      var docCard = wrap.querySelector(".doc-card-wrap");
+      if (docCard) {
+        docCard.style.opacity = expanded ? "0" : "1";
+        docCard.style.pointerEvents = expanded ? "none" : "auto";
+      }
+      reflowDocCard(wrap);
+    });
+    var sendBtn = document.createElement("button");
+    sendBtn.textContent = "Send";
+    sendBtn.addEventListener("click", function() {
+      if (!input.value.trim()) return;
+      var typedValue = input.value.trim();
+      if (node.confirmStyle === "name") {
+        showNameConfirm(typedValue, function() { input.focus(); }, function() {
+          localStorage.removeItem(draftKey);
+          sceneComplete(node, { type: "text", value: typedValue });
+        });
+      } else {
+        showAnswerReview(typedValue, lastParaText, function(finalVal) {
+          localStorage.removeItem(draftKey);
+          sceneComplete(node, { type: "text", value: finalVal });
+        });
+      }
+    });
+    row.appendChild(input);
+    textbox.appendChild(row);
+    if (node.optional) {
+      var skipBtnText = document.createElement("button");
+      skipBtnText.className = "btn-secondary";
+      skipBtnText.textContent = "Skip";
+      skipBtnText.addEventListener("click", function() {
+        localStorage.removeItem(draftKey);
+        sceneComplete(node, { type: "text", value: "" });
+      });
+      foot.appendChild(skipBtnText);
+    }
+    foot.appendChild(sendBtn);
+    textbox.appendChild(foot);
+    wrap.appendChild(textbox);
+    reflowDocCard(wrap);
+    input.focus();
+
+  } else if (node.inputType === "mcq") {
+    var mcqScrim = document.createElement("div");
+    mcqScrim.className = "mcq-scrim";
+    wrap.insertBefore(mcqScrim, wrap.firstChild.nextSibling);
+    var textbox2 = document.createElement("div");
+    textbox2.className = "textbox";
+    textbox2.style.cursor = "default";
+    maybeNameTag(textbox2);
+    var dialogue2 = document.createElement("div");
+    dialogue2.className = "dialogue-text";
+    dialogue2.textContent = lastParaText;
+    var foot2 = buildFoot(function() { openNodeAt(idx, true); });
+    var confirmBtn = document.createElement("div");
+    confirmBtn.className = "back-btn";
+    confirmBtn.textContent = already ? (isLiveScene ? "Next ▶" : "Answered") : "Confirm ▶";
+    if (already) {
+      confirmBtn.classList.add("enabled");
+      confirmBtn.style.cursor = isLiveScene ? "pointer" : "default";
+      if (isLiveScene) { confirmBtn.addEventListener("click", function() { advance(); }); }
+    }
+    foot2.appendChild(confirmBtn);
+    textbox2.appendChild(dialogue2);
+    textbox2.appendChild(foot2);
+    wrap.appendChild(textbox2);
+
+    var stack = document.createElement("div");
+    stack.className = "choice-stack";
+    var selected = already ? already.value : null;
+    var shuffledOpts = node.options.slice();
+    if (!already) {
+      for (var si = shuffledOpts.length - 1; si > 0; si--) {
+        var sj = Math.floor(Math.random() * (si + 1));
+        var stmp = shuffledOpts[si]; shuffledOpts[si] = shuffledOpts[sj]; shuffledOpts[sj] = stmp;
+      }
+    }
+    shuffledOpts.forEach(function(opt) {
+      var bar = document.createElement("div");
+      bar.className = "choice-bar" + (already && opt === already.value ? " selected" : "");
+      bar.textContent = opt;
+      if (already) {
+        bar.style.cursor = "default";
+        if (opt !== already.value) { bar.style.opacity = "0.45"; }
+      } else {
+        pressFeedback(bar);
+        bar.addEventListener("click", function() {
+          Array.from(stack.querySelectorAll(".choice-bar")).forEach(function(b) { b.classList.remove("selected"); });
+          bar.classList.add("selected");
+          selected = opt;
+          confirmBtn.classList.add("enabled");
+        });
+      }
+      stack.appendChild(bar);
+    });
+    wrap.appendChild(stack);
+    if (!already) {
+      confirmBtn.addEventListener("click", function() {
+        if (!selected) return;
+        sceneComplete(node, { type: "mcq", value: selected });
+      });
+    }
+
+  } else if (node.inputType === "ranking") {
+    var textbox3 = document.createElement("div");
+    textbox3.className = "textbox";
+    textbox3.style.cursor = "default";
+    maybeNameTag(textbox3);
+    var dialogue3 = document.createElement("div");
+    dialogue3.className = "dialogue-text";
+    dialogue3.textContent = already ? lastParaText : (lastParaText + " Drag to reorder, highest priority first. Each row you drop changes color, so you can see which ones you've placed.");
+    var foot3 = buildFoot(function() { openNodeAt(idx, true); });
+    var confirmBtn3 = document.createElement("div");
+    confirmBtn3.className = "back-btn";
+    confirmBtn3.textContent = already ? (isLiveScene ? "Next ▶" : "Answered") : "Confirm ▶";
+    if (already) {
+      confirmBtn3.classList.add("enabled");
+      confirmBtn3.style.cursor = isLiveScene ? "pointer" : "default";
+      if (isLiveScene) { confirmBtn3.addEventListener("click", function() { advance(); }); }
+    }
+    foot3.appendChild(confirmBtn3);
+    textbox3.appendChild(dialogue3);
+    textbox3.appendChild(foot3);
+    wrap.appendChild(textbox3);
+
+    var rstack = document.createElement("div");
+    rstack.className = "rank-stack" + (node.doc ? " split-bottom" : "");
+    var orderedOptions = already ? already.value : node.options;
+
+    orderedOptions.forEach(function(opt, i) {
+      var bar = document.createElement("div");
+      bar.className = "rank-bar";
+      bar.draggable = !already;
+      if (already) { bar.style.cursor = "default"; }
+      var grip = document.createElement("div");
+      grip.className = "rank-grip";
+      grip.textContent = "⋮⋮";
+      if (already) { bar.classList.add("placed"); }
+      else { bar.classList.add("unplaced"); }
+      var num = document.createElement("div");
+      num.className = "rank-num";
+      num.textContent = i + 1;
+      var label = document.createElement("div");
+      label.textContent = opt;
+      bar.appendChild(grip);
+      bar.appendChild(num);
+      bar.appendChild(label);
+      rstack.appendChild(bar);
+    });
+    wrap.appendChild(rstack);
+
+    if (!already) {
+      var touched = false;
+      var dragged = null;
+      var total = orderedOptions.length;
+      function renumberRanking() {
+        Array.from(rstack.children).forEach(function(bar, i) {
+          bar.querySelector(".rank-num").textContent = i + 1;
+        });
+      }
+      function updateConfirmLabel() {
+        var placed = rstack.querySelectorAll(".rank-bar.placed").length;
+        confirmBtn3.textContent = placed >= total
+          ? "Confirm ▶"
+          : "Confirm (" + placed + "/" + total + " placed) ▶";
+      }
+      function markTouched() {
+        if (!touched) {
+          touched = true;
+          confirmBtn3.classList.add("enabled");
+          confirmBtn3.style.cursor = "pointer";
+        }
+        updateConfirmLabel();
+      }
+      updateConfirmLabel();
+      Array.from(rstack.children).forEach(function(bar) {
+        bar.addEventListener("dragstart", function() {
+          dragged = bar;
+          bar.classList.add("dragging");
+        });
+        bar.addEventListener("dragend", function() {
+          bar.classList.remove("dragging");
+          bar.classList.remove("unplaced");
+          bar.classList.add("placed");
+          renumberRanking();
+          markTouched();
+        });
+        bar.addEventListener("dragover", function(e) {
+          e.preventDefault();
+          if (bar === dragged) return;
+          var rect = bar.getBoundingClientRect();
+          var midpoint = rect.top + rect.height / 2;
+          if (e.clientY < midpoint) { rstack.insertBefore(dragged, bar); }
+          else { rstack.insertBefore(dragged, bar.nextSibling); }
+        });
+      });
+      confirmBtn3.addEventListener("click", function() {
+        if (!touched) return;
+        var rankedLabels = Array.from(rstack.children).map(function(bar) {
+          return bar.lastChild.textContent;
+        });
+        sceneComplete(node, { type: "ranking", value: rankedLabels });
+      });
+    }
+  }
+}
+
+/* ---------- Webcam capture scene (real camera) ---------- */
+function mountWebcamScene(node, wrap, root) {
+  var camArea = document.createElement("div");
+  camArea.className = "cam-area";
+  var camFrame = document.createElement("div");
+  camFrame.className = "cam-frame";
+  var video = document.createElement("video");
+  video.autoplay = true; video.playsInline = true; video.muted = true;
+  video.style.display = "none";
+  var img = document.createElement("img");
+  img.style.display = "none";
+  var faceOutline = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  faceOutline.setAttribute("class", "face-outline");
+  faceOutline.setAttribute("viewBox", "0 0 100 100");
+  faceOutline.innerHTML = '<ellipse cx="50" cy="42" rx="22" ry="27" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 3"/><path d="M14 96 C14 74 30 66 50 66 C70 66 86 74 86 96" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="4 3"/>';
+  var hint = document.createElement("div");
+  hint.className = "cam-hint";
+  hint.textContent = "Enable your camera to continue";
+  camFrame.appendChild(video);
+  camFrame.appendChild(img);
+  camFrame.appendChild(faceOutline);
+  camArea.appendChild(camFrame);
+  camArea.appendChild(hint);
+  wrap.appendChild(camArea);
+
+  var btnRow = document.createElement("div");
+  btnRow.className = "cam-btn-row";
+  var enableBtn = document.createElement("button");
+  enableBtn.textContent = "Enable Camera";
+  var captureBtn = document.createElement("button");
+  captureBtn.textContent = "Capture";
+  captureBtn.style.display = "none";
+  var retakeBtn = document.createElement("button");
+  retakeBtn.textContent = "Retake";
+  retakeBtn.style.display = "none";
+  var continueBtn = document.createElement("button");
+  continueBtn.textContent = "Continue";
+  continueBtn.style.display = "none";
+  var skipBtn = document.createElement("button");
+  skipBtn.textContent = "Skip for now";
+  btnRow.appendChild(enableBtn);
+  btnRow.appendChild(captureBtn);
+  btnRow.appendChild(retakeBtn);
+  btnRow.appendChild(continueBtn);
+  btnRow.appendChild(skipBtn);
+  camArea.appendChild(btnRow);
+
+  var textbox = document.createElement("div");
+  textbox.className = "textbox";
+  textbox.style.cursor = "default";
+  var dialogue = document.createElement("div");
+  dialogue.className = "dialogue-text";
+  dialogue.textContent = fillText(node.text);
+  textbox.appendChild(dialogue);
+  wrap.appendChild(textbox);
+  root.appendChild(wrap);
+
+  var camStream = null;
+  var canvas = document.createElement("canvas");
+
+  enableBtn.addEventListener("click", function() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      hint.textContent = "Camera not available in this browser. You can skip for now.";
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false }).then(function(stream) {
+      camStream = stream;
+      video.srcObject = stream;
+      video.style.display = "block";
+      hint.style.display = "none";
+      enableBtn.style.display = "none";
+      captureBtn.style.display = "inline-block";
+    }).catch(function(err) {
+      hint.textContent = "Couldn't access your camera (" + err.name + "). You can skip for now.";
+    });
+  });
+
+  captureBtn.addEventListener("click", function() {
+    canvas.width = video.videoWidth || 320;
+    canvas.height = video.videoHeight || 320;
+    var ctx = canvas.getContext("2d");
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    var dataUrl = canvas.toDataURL("image/png");
+    state.photoDataUrl = dataUrl;
+    img.src = dataUrl;
+    img.style.transform = "none";
+    img.style.display = "block";
+    video.style.display = "none";
+    faceOutline.style.display = "none";
+    if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
+    captureBtn.style.display = "none";
+    retakeBtn.style.display = "inline-block";
+    continueBtn.style.display = "inline-block";
+  });
+
+  retakeBtn.addEventListener("click", function() {
+    img.style.display = "none";
+    faceOutline.style.display = "block";
+    retakeBtn.style.display = "none";
+    continueBtn.style.display = "none";
+    enableBtn.style.display = "inline-block";
+    hint.style.display = "block";
+    state.photoDataUrl = null;
+  });
+
+  continueBtn.addEventListener("click", function() { sceneComplete(node, { type: "webcam", value: !!state.photoDataUrl }); });
+  skipBtn.addEventListener("click", function() {
+    if (camStream) { camStream.getTracks().forEach(function(t) { t.stop(); }); camStream = null; }
+    sceneComplete(node, { type: "webcam", value: false });
+  });
+}
+
+function resumeSaved(saved) {
+  answers = saved.answers || {};
+  state.fullName = saved.fullName || state.fullName;
+  state.preferredName = saved.preferredName || state.preferredName;
+  state.startedAt = saved.startedAt || state.startedAt;
+  if (saved.lastSavedAt) { lastSavedAt = new Date(saved.lastSavedAt); }
+  queueIndex = saved.queueIndex - 1;
+  advance();
+}
+
+function showResumePrompt(saved) {
+  var overlay = document.createElement("div");
+  overlay.className = "resume-overlay";
+  var card = document.createElement("div");
+  card.className = "resume-card";
+  overlay.appendChild(card);
+  document.getElementById("stage").appendChild(overlay);
+
+  function renderChoiceStep() {
+    card.innerHTML = "";
+    var title = document.createElement("p");
+    title.className = "resume-title";
+    title.textContent = "Welcome back" + (saved.fullName ? ", " + saved.fullName.split(" ")[0] : "") + "!";
+    var body = document.createElement("p");
+    body.className = "resume-body";
+    body.textContent = "We saved your progress. Continue where you left off, or start over from the beginning?";
+    var row = document.createElement("div");
+    row.className = "resume-btn-row";
+    var continueBtn = document.createElement("button");
+    continueBtn.textContent = "Continue";
+    var restartBtn = document.createElement("button");
+    restartBtn.className = "secondary";
+    restartBtn.textContent = "Start over";
+    row.appendChild(restartBtn);
+    row.appendChild(continueBtn);
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(row);
+
+    continueBtn.addEventListener("click", function() {
+      overlay.remove();
+      resumeSaved(saved);
+    });
+    restartBtn.addEventListener("click", renderConfirmStep);
+  }
+
+  function renderConfirmStep() {
+    card.innerHTML = "";
+    var title = document.createElement("p");
+    title.className = "resume-title danger";
+    title.textContent = "This can't be undone";
+    var body = document.createElement("p");
+    body.className = "resume-body";
+    body.innerHTML = "All your saved answers will be lost. Type <b>delete progress</b> below to confirm.";
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "resume-confirm-input";
+    input.placeholder = "delete progress";
+    input.autocomplete = "off";
+    var row = document.createElement("div");
+    row.className = "resume-btn-row";
+    var cancelBtn = document.createElement("button");
+    cancelBtn.className = "secondary";
+    cancelBtn.textContent = "Cancel";
+    var confirmBtn = document.createElement("button");
+    confirmBtn.className = "danger";
+    confirmBtn.textContent = "Start over";
+    confirmBtn.disabled = true;
+    row.appendChild(cancelBtn);
+    row.appendChild(confirmBtn);
+    card.appendChild(title);
+    card.appendChild(body);
+    card.appendChild(input);
+    card.appendChild(row);
+    input.focus();
+
+    input.addEventListener("input", function() {
+      confirmBtn.disabled = input.value.trim().toLowerCase() !== "delete progress";
+    });
+    cancelBtn.addEventListener("click", renderChoiceStep);
+    confirmBtn.addEventListener("click", function() {
+      if (confirmBtn.disabled) return;
+      overlay.remove();
+      clearProgress();
+      lastSavedAt = null;
+      advance();
+    });
+  }
+
+  renderChoiceStep();
+}
+
+function showMobileBlock() {
+  var overlay = document.createElement("div");
+  overlay.className = "mobile-block-overlay";
+  overlay.innerHTML =
+    '<div class="mobile-block-card">' +
+      '<div class="mobile-block-icon">🖥</div>' +
+      '<p class="mobile-block-title">Desktop required</p>' +
+      '<p class="mobile-block-body">This assessment must be completed on a desktop or laptop computer while seated. Please switch devices to continue.</p>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+function isMobileDevice() {
+  var uaMobile = /Android|iPhone|iPad|iPod|Windows Phone|Mobile/i.test(navigator.userAgent);
+  // Touch-primary devices report a coarse pointer; a mouse/trackpad reports
+  // fine. Only treat a narrow viewport as "mobile" when it's ALSO coarse --
+  // otherwise a high-DPI Windows laptop at 150-175% display scaling (which
+  // shrinks innerWidth/innerHeight well below a 1:1 screen) gets wrongly
+  // blocked even at full screen.
+  var coarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  var narrow = window.innerWidth < 820;
+  return uaMobile || (coarsePointer && narrow);
+}
+
+(function start() {
+  if (isMobileDevice()) {
+    showMobileBlock();
+    return;
+  }
+  var saved = loadProgress();
+  if (saved && typeof saved.queueIndex === "number" && saved.queueIndex >= 0 && saved.queueIndex < FLOW_DATA.length) {
+    showResumePrompt(saved);
+  } else {
+    advance();
+  }
+})();
+</script>
+</body>
+</html>
