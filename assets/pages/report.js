@@ -43,7 +43,7 @@
       '<article class="report">' +
         '<div class="report-head"><div><span class="label">Blackfield Partners · Demonstration report</span>' +
         '<h1 style="font-size:clamp(32px,4.4vw,52px);margin-top:10px">' + BFP.esc(T.title) + '</h1></div>' +
-        '<svg width="54" height="40" viewBox="0 0 66 48" aria-hidden="true" style="flex:none"><g fill="none" stroke="#141414" stroke-width="2.4"><rect x="1.2" y="1.2" width="63.6" height="45.6"/><path d="M2.5 2.5 L33 45 L63.5 2.5"/></g></svg></div>' +
+        '<svg width="60" height="34" viewBox="0 0 55 31" aria-hidden="true" style="flex:none"><g fill="none" stroke="#141414" stroke-width="2.6" stroke-linejoin="miter" stroke-miterlimit="1.5"><polygon points="1.5,1.5 53.5,1.5 27.5,28.6"/><rect x="1.5" y="9.5" width="52" height="20"/></g></svg></div>' +
         '<div class="meta">' +
           '<div><span class="label">Name</span><span>' + BFP.esc(r.name) + '</span></div>' +
           (r.org ? '<div><span class="label">Organization</span><span>' + BFP.esc(r.org) + '</span></div>' : '') +

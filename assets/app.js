@@ -172,7 +172,8 @@
       '<rect width="600" height="600" fill="#F5F3EF"/>' +
       '<circle cx="300" cy="300" r="268" fill="none" stroke="#8A2B1D" stroke-width="3"/>' +
       '<circle cx="300" cy="300" r="254" fill="none" stroke="#8A2B1D" stroke-width="1"/>' +
-      '<g fill="none" stroke="#141414" stroke-width="3"><rect x="267" y="110" width="66" height="48"/><path d="M269 112 L300 156 L331 112"/></g>' +
+      '<g transform="translate(267 116) scale(1.2)" fill="none" stroke="#141414" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="1.5">' +
+      '<polygon points="1.5,1.5 53.5,1.5 27.5,28.6"/><rect x="1.5" y="9.5" width="52" height="20"/></g>' +
       '<text x="300" y="200" text-anchor="middle" font-family="Jost, Helvetica, sans-serif" font-size="15" letter-spacing="6" fill="#6F6B63">BLACKFIELD PARTNERS</text>' +
       '<line x1="200" y1="226" x2="400" y2="226" stroke="#141414" stroke-width="1" opacity=".35"/>' + t +
       '<line x1="200" y1="404" x2="400" y2="404" stroke="#141414" stroke-width="1" opacity=".35"/>' +
