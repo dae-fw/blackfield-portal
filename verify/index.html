@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://blackfieldpartners.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
 <title>Verify a credential | Blackfield Partners</title>
 <meta name="description" content="Check that a Blackfield Partners digital badge is genuine and unchanged.">
 <link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
@@ -31,52 +34,9 @@
   <p class="note">A credential confirms that Blackfield Partners issued it to the named person on the stated date, and that it has not been changed since. It does not show the person’s detailed results.</p>
 </main>
 
+<script src="../assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="../assets/app.js"></script>
-<script>
-(function () {
-  var out = document.getElementById('out');
-
-  async function check(token) {
-    if (!token) {
-      out.innerHTML = '<h1>Verify a <em>credential.</em></h1><p class="lede">Scan the QR code on a badge, open its link, or paste the link below.</p>';
-      return;
-    }
-    var res = await BFP.verifyToken(token);
-    if (!res.ok) {
-      out.innerHTML = '<h1>Not <em>verified.</em></h1><p style="margin-top:16px"><span class="status bad">✕ Could not verify</span></p>' +
-        '<p class="lede">This credential was not issued by Blackfield Partners, or it was changed after it was issued.</p>';
-      return;
-    }
-    var p = res.payload, url = BFP.verifyUrl(token);
-    document.title = p.b + ' · ' + p.n + ' | Verified';
-    out.innerHTML =
-      '<div class="badge-wrap" style="margin-top:20px"><div>' + BFP.badgeSVG(p) + '</div><div>' +
-      '<span class="status ok">✓ Verified credential</span>' +
-      '<h1 style="font-size:clamp(32px,4vw,52px);margin-top:18px">' + BFP.esc(p.b) + '</h1>' +
-      '<dl class="kv"><dt>Issued to</dt><dd>' + BFP.esc(p.n) + '</dd>' +
-      '<dt>Issued by</dt><dd>' + BFP.esc(p.i || BFP.ISSUER) + '</dd>' +
-      '<dt>Issue date</dt><dd>' + BFP.fmtDate(p.d, true) + '</dd>' +
-      '<dt>Credential ID</dt><dd>' + BFP.esc(p.id) + '</dd>' +
-      (p.x ? '<dt>Details</dt><dd>' + BFP.esc(p.x) + '</dd>' : '') + '</dl>' +
-      '<div class="btns no-print">' +
-        '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener">Add to LinkedIn profile ↗</a>' +
-        '<button class="btn ghost" id="dl" type="button">Download badge image</button>' +
-        '<button class="btn ghost" id="cp" type="button">Copy link</button></div>' +
-      '</div></div>';
-    BFP.$('#dl').addEventListener('click', function () { BFP.downloadBadgePNG(p); });
-    BFP.$('#cp').addEventListener('click', function () { BFP.copy(url); });
-  }
-
-  document.getElementById('f').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = document.getElementById('code').value.trim(), m = v.match(/[?&]c=([^&#\s]+)/);
-    var token = m ? decodeURIComponent(m[1]) : v;
-    history.replaceState(null, '', '?c=' + token);
-    check(token); window.scrollTo(0, 0);
-  });
-
-  check(new URLSearchParams(location.search).get('c'));
-})();
-</script>
+<script src="../assets/pages/verify.js"></script>
 </body>
 </html>

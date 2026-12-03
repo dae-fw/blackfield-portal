@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://blackfieldpartners.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin | Blackfield Partners demo</title>
+<title>Admin | Blackfield Partners</title>
 <link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,235 +16,103 @@
 <body>
 <header class="bar">
   <a class="brand" href="../">Blackfield Partners</a>
-  <nav aria-label="Demo"><a href="../">Demo</a><a href="../verify/">Verify</a><a href="./" aria-current="page">Admin</a></nav>
+  <nav aria-label="Demo"><a href="../">Demo</a><a href="../verify/">Verify</a><a href="../admin/" aria-current="page">Admin</a></nav>
 </header>
 
 <main class="wrap" id="main" hidden>
   <span class="label">Admin</span>
   <h1>Demo <em>control room.</em></h1>
-  <p class="lede">Issue and send badges, open reports, and run the meeting from here. Everything on this page is stored in this browser on this laptop.</p>
+  <p class="lede" id="modeLine"></p>
 
-  <!-- Signing key -->
-  <section class="section" aria-labelledby="k">
-    <span class="label" id="k">Badge signing key</span>
-    <div id="keyStatus"></div>
+  <!-- Sign-in (shown when connected to the database) -->
+  <section class="section hide" id="auth" aria-labelledby="au">
+    <span class="label" id="au">Admin sign-in</span>
+    <div id="authBody"></div>
   </section>
 
-  <!-- Run sheet -->
-  <section class="section" aria-labelledby="rs">
-    <span class="label" id="rs">Meeting run sheet</span>
-    <ol class="steps">
-      <li><span><strong style="font-weight:400">CREDI.</strong> From the demo page, open <a href="https://takecredi.com/" target="_blank" rel="noopener">takecredi.com</a> and walk through the CREDI assessment. Share the promo code with anyone who wants to try it.</span></li>
-      <li><span><strong style="font-weight:400">Police demo.</strong> Take the <a href="../test/?t=police">police test</a>, then open the report and click <em>Download PDF</em>.</span></li>
-      <li><span><strong style="font-weight:400">Teacher demo.</strong> Take the <a href="../test/?t=teacher">teacher activity</a> and show how flags go to a trained reviewer, never to an automatic decision.</span></li>
-      <li><span><strong style="font-weight:400">Issue a badge.</strong> From the report, click <em>Issue a badge</em>, or use the form below. Send it by email, or show the QR code.</span></li>
-      <li><span><strong style="font-weight:400">Verify the badge.</strong> Ask someone to scan the QR code on their phone and see <em>Verified credential</em>. Then change one character in the link to show it fails.</span></li>
-      <li><span class="callout" style="display:block"><strong style="font-weight:400">In person: LinkedIn.</strong> Show that the badge can be added to a LinkedIn profile with <em>Add to LinkedIn profile</em> on the verification page, then show the LinkedIn Petron example.</span></li>
-    </ol>
-  </section>
+  <div id="app" class="hide">
+    <div class="btns" id="sessionBar" style="margin-top:20px"></div>
 
-  <!-- Share with attendees -->
-  <section class="section" aria-labelledby="sh">
-    <span class="label" id="sh">Let attendees try it on their phones</span>
-    <div class="badge-wrap" style="grid-template-columns:auto 1fr;gap:28px">
-      <div class="qr" id="guestQr"></div>
-      <div><p>Attendees scan this QR code and enter the guest passcode. Their results and PDF stay on their own phone. Badges are issued from this page only.</p>
-        <p class="small muted" style="margin-top:10px" id="guestUrl"></p>
-        <div class="btns" style="margin-top:14px"><button class="btn ghost small" id="copyGuest" type="button">Copy link</button></div></div>
-    </div>
-  </section>
+    <section class="section" aria-labelledby="k">
+      <span class="label" id="k">Badge signing key</span>
+      <div id="keyStatus"></div>
+    </section>
 
-  <!-- Issue -->
-  <section class="section" aria-labelledby="is">
-    <span class="label" id="is">Issue a badge</span>
-    <form id="issue" autocomplete="off">
-      <div class="row2">
-        <div class="field"><label for="bn">Recipient name</label><input id="bn" type="text" required maxlength="60"></div>
-        <div class="field"><label for="be">Recipient email (optional, for sending)</label><input id="be" type="email" maxlength="120"></div>
+    <section class="section" aria-labelledby="rs">
+      <span class="label" id="rs">Meeting run sheet</span>
+      <ol class="steps">
+        <li><span><strong style="font-weight:400">CREDI.</strong> From the demo page, open <a href="https://takecredi.com/" target="_blank" rel="noopener noreferrer">takecredi.com</a> and walk through the CREDI assessment. Share the promo code with anyone who wants to try it.</span></li>
+        <li><span><strong style="font-weight:400">Police demo.</strong> Take the <a href="../test/?t=police">police test</a>, then open the report and click <em>Download PDF</em>.</span></li>
+        <li><span><strong style="font-weight:400">Teacher demo.</strong> Take the <a href="../test/?t=teacher">teacher activity</a> and show how flags go to a trained reviewer, never to an automatic decision.</span></li>
+        <li><span><strong style="font-weight:400">Issue a badge.</strong> From the report, click <em>Issue a badge</em>, or use the form below. Send it by email, or show the QR code.</span></li>
+        <li><span><strong style="font-weight:400">Verify the badge.</strong> Ask someone to scan the QR code and see <em>Verified credential</em>. Change one character in the link to show it fails. Then click <em>Revoke</em> and scan again to show <em>Revoked</em>.</span></li>
+        <li><span class="callout" style="display:block"><strong style="font-weight:400">In person: LinkedIn.</strong> Show that the badge can be added to a LinkedIn profile with <em>Add to LinkedIn profile</em> on the verification page, then show the LinkedIn Petron example.</span></li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="sh">
+      <span class="label" id="sh">Let attendees try it on their phones</span>
+      <div class="badge-wrap" style="grid-template-columns:auto 1fr;gap:28px">
+        <div class="qr" id="guestQr"></div>
+        <div><p>Attendees scan this QR code and enter a guest code. <span id="guestWhere"></span></p>
+          <p class="small muted" style="margin-top:10px" id="guestUrl"></p>
+          <div class="btns" style="margin-top:14px"><button class="btn ghost small" id="copyGuest" type="button">Copy link</button></div></div>
       </div>
-      <div class="row2">
-        <div class="field"><label for="bt">Badge</label>
-          <select id="bt">
-            <option>Behavioral Test Completed: Uniformed Personnel (Demo)</option>
-            <option>Scenario Activity Completed: Teachers (Demo)</option>
-            <option>CREDI Assessment Completed</option>
-            <option value="__custom">Other (type below)</option>
-          </select></div>
-        <div class="field"><label for="bd">Issue date</label><input id="bd" type="date" required></div>
-      </div>
-      <div class="field hide" id="customWrap"><label for="bc">Badge title</label><input id="bc" type="text" maxlength="70"></div>
-      <div class="field"><label for="bx">Details shown on the verification page (optional)</label><input id="bx" type="text" maxlength="140" placeholder="For example: Completed a behavioral test based on the CREDI and Formless Method framework."></div>
-      <input type="hidden" id="br">
-      <button class="btn" type="submit" id="issueBtn">Sign and issue badge</button>
-      <p class="small muted" id="issueNote" style="margin-top:10px"></p>
-    </form>
-    <div id="issued" class="section hide" aria-live="polite"></div>
-  </section>
+    </section>
 
-  <!-- Results -->
-  <section class="section" aria-labelledby="rr">
-    <span class="label" id="rr">Results on this laptop</span>
-    <div id="results"></div>
-  </section>
+    <section class="section hide" id="codesSec" aria-labelledby="gc">
+      <span class="label" id="gc">Guest codes</span>
+      <form id="codeForm" class="row2" style="align-items:end" autocomplete="off">
+        <div class="field" style="margin:0"><label for="newCode">New guest code (at least 8 characters)</label><input id="newCode" type="text" minlength="8" maxlength="64" required></div>
+        <div class="field" style="margin:0"><label for="newLabel">Label, for example the meeting</label><input id="newLabel" type="text" maxlength="60" required></div>
+        <div><button class="btn small" type="submit">Add code</button></div>
+      </form>
+      <div id="codes" style="margin-top:18px"></div>
+    </section>
 
-  <!-- Badges -->
-  <section class="section" aria-labelledby="bb">
-    <span class="label" id="bb">Badges issued from this laptop</span>
-    <div id="badges"></div>
-  </section>
+    <section class="section" aria-labelledby="is">
+      <span class="label" id="is">Issue a badge</span>
+      <form id="issue" autocomplete="off">
+        <div class="row2">
+          <div class="field"><label for="bn">Recipient name</label><input id="bn" type="text" required maxlength="60"></div>
+          <div class="field"><label for="be">Recipient email (optional, for sending)</label><input id="be" type="email" maxlength="120"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="bt">Badge</label>
+            <select id="bt">
+              <option>Behavioral Test Completed: Uniformed Personnel (Demo)</option>
+              <option>Scenario Activity Completed: Teachers (Demo)</option>
+              <option>CREDI Assessment Completed</option>
+              <option value="__custom">Other (type below)</option>
+            </select></div>
+          <div class="field"><label for="bd">Issue date</label><input id="bd" type="date" required></div>
+        </div>
+        <div class="field hide" id="customWrap"><label for="bc">Badge title</label><input id="bc" type="text" maxlength="70"></div>
+        <div class="field"><label for="bx">Details shown on the verification page (optional)</label><input id="bx" type="text" maxlength="140" placeholder="For example: Completed a behavioral test based on the CREDI and Formless Method framework."></div>
+        <input type="hidden" id="br">
+        <button class="btn" type="submit" id="issueBtn">Sign and issue badge</button>
+        <p class="small muted" id="issueNote" style="margin-top:10px"></p>
+      </form>
+      <div id="issued" class="section hide" aria-live="polite"></div>
+    </section>
 
-  <!-- Data -->
-  <section class="section no-print" aria-labelledby="dd">
-    <span class="label" id="dd">Demo data</span>
-    <div class="btns">
-      <button class="btn ghost small" id="exp" type="button">Export data</button>
-      <label class="btn ghost small" for="imp">Import data</label><input id="imp" type="file" accept="application/json" class="hide">
-      <button class="btn ghost small" id="clr" type="button">Clear results and badges</button>
-    </div>
-    <p class="note">Badges cannot be revoked in this demo version: a badge link stays valid once issued. Deleting a badge here only removes it from this list.</p>
-  </section>
+    <section class="section" aria-labelledby="rr">
+      <span class="label" id="rr">Results</span>
+      <div id="results"></div>
+    </section>
+
+    <section class="section" aria-labelledby="bb">
+      <span class="label" id="bb">Badges</span>
+      <div id="badges"></div>
+    </section>
+  </div>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../assets/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/tests.js"></script>
-<script>
-(function () {
-  var $ = BFP.$, esc = BFP.esc;
-
-  function keyStatus() {
-    var el = $('#keyStatus');
-    if (BFP.signerKey()) {
-      el.innerHTML = '<p><span class="status ok">✓ Signing key loaded on this laptop</span></p>';
-      $('#issueBtn').disabled = false; $('#issueNote').textContent = '';
-    } else {
-      el.innerHTML = '<div class="callout"><p>To issue badges, import the private signing key once. It stays in this browser only and is never uploaded.</p>' +
-        '<div class="btns" style="margin-top:12px"><label class="btn small" for="keyFile">Import signing key file</label>' +
-        '<input id="keyFile" type="file" accept="application/json" class="hide"></div></div>';
-      $('#keyFile').addEventListener('change', async function (e) {
-        try { var jwk = JSON.parse(await e.target.files[0].text()); await BFP.setSignerKey(jwk); BFP.toast('Signing key loaded'); keyStatus(); }
-        catch (err) { alert(err.message || 'Could not read that file.'); }
-      });
-      $('#issueBtn').disabled = true; $('#issueNote').textContent = 'Import the signing key above to issue badges.';
-    }
-  }
-
-  function shareBlock(b) {
-    var url = BFP.verifyUrl(b.token), p = b.payload;
-    var subject = 'Your Blackfield Partners credential: ' + p.b;
-    var body = 'Hi ' + p.n + ',\n\nYour credential "' + p.b + '" has been issued by Blackfield Partners.\n\nView and verify it here:\n' + url +
-      '\n\nFrom that page you can add it to your LinkedIn profile or download the badge image.\n\nBlackfield Partners';
-    return '<div class="badge-wrap"><div>' + BFP.badgeSVG(p) + '</div><div>' +
-      '<span class="status ok">✓ Signed and issued</span><h2 style="margin-top:14px">' + esc(p.b) + '</h2>' +
-      '<dl class="kv"><dt>Issued to</dt><dd>' + esc(p.n) + '</dd><dt>Date</dt><dd>' + BFP.fmtDate(p.d, true) + '</dd><dt>Credential ID</dt><dd>' + esc(p.id) + '</dd></dl>' +
-      '<div class="badge-wrap" style="grid-template-columns:auto 1fr;gap:20px;align-items:center"><div class="qr" data-qr="' + esc(url) + '"></div>' +
-      '<p class="small muted">Scan to open the verification page.</p></div>' +
-      '<div class="btns" style="margin-top:18px">' +
-        '<a class="btn" href="mailto:' + esc(b.email || '') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) + '">Send by email</a>' +
-        '<a class="btn ghost" href="' + esc(url) + '" target="_blank" rel="noopener">Open verification page ↗</a>' +
-        '<button class="btn ghost" type="button" data-copy="' + esc(url) + '">Copy link</button>' +
-        '<button class="btn ghost" type="button" data-png="' + esc(b.id) + '">Download image</button>' +
-      '</div></div></div>';
-  }
-  function wireShare(root) {
-    root.querySelectorAll('[data-qr]').forEach(function (el) { BFP.qrInto(el, el.dataset.qr); });
-    root.querySelectorAll('[data-copy]').forEach(function (el) { el.addEventListener('click', function () { BFP.copy(el.dataset.copy); }); });
-    root.querySelectorAll('[data-png]').forEach(function (el) {
-      el.addEventListener('click', function () { var b = BFP.badges().find(function (x) { return x.id === el.dataset.png; }); if (b) BFP.downloadBadgePNG(b.payload); });
-    });
-  }
-
-  function renderResults() {
-    var rs = BFP.results(), el = $('#results');
-    if (!rs.length) { el.innerHTML = '<p class="empty">No results yet. Take the police or teacher demo on this laptop.</p>'; return; }
-    el.innerHTML = '<table><thead><tr><th>Name</th><th>Test</th><th>Date</th><th>Flags</th><th></th></tr></thead><tbody>' +
-      rs.map(function (r) {
-        var T = window.BFP_TESTS[r.test];
-        return '<tr><td>' + esc(r.name) + (r.org ? '<div class="small muted">' + esc(r.org) + '</div>' : '') + '</td><td>' + esc(T ? T.short : r.test) + '</td>' +
-          '<td>' + BFP.fmtDate(r.date) + '</td><td>' + (r.flags.length || '–') + '</td>' +
-          '<td><div class="btns"><a class="btn ghost small" href="../report/?id=' + esc(r.id) + '">Report</a>' +
-          '<button class="btn ghost small" type="button" data-issue="' + esc(r.id) + '">Issue badge</button>' +
-          '<button class="btn ghost small" type="button" data-del-r="' + esc(r.id) + '" aria-label="Delete result for ' + esc(r.name) + '">Delete</button></div></td></tr>';
-      }).join('') + '</tbody></table>';
-    el.querySelectorAll('[data-issue]').forEach(function (b) { b.addEventListener('click', function () { prefill(b.dataset.issue); }); });
-    el.querySelectorAll('[data-del-r]').forEach(function (b) {
-      b.addEventListener('click', function () { if (confirm('Delete this result from this laptop?')) { BFP.deleteResult(b.dataset.delR); renderResults(); } });
-    });
-  }
-
-  function renderBadges() {
-    var bs = BFP.badges(), el = $('#badges');
-    if (!bs.length) { el.innerHTML = '<p class="empty">No badges issued yet.</p>'; return; }
-    el.innerHTML = '<table><thead><tr><th>Recipient</th><th>Badge</th><th>Date</th><th></th></tr></thead><tbody>' +
-      bs.map(function (b) {
-        return '<tr><td>' + esc(b.payload.n) + (b.email ? '<div class="small muted">' + esc(b.email) + '</div>' : '') + '</td><td>' + esc(b.payload.b) + '</td>' +
-          '<td>' + BFP.fmtDate(b.payload.d) + '</td><td><div class="btns">' +
-          '<button class="btn ghost small" type="button" data-show="' + esc(b.id) + '">Share</button>' +
-          '<button class="btn ghost small" type="button" data-del-b="' + esc(b.id) + '" aria-label="Remove badge for ' + esc(b.payload.n) + ' from list">Remove</button></div></td></tr>';
-      }).join('') + '</tbody></table>';
-    el.querySelectorAll('[data-show]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var b = BFP.badges().find(function (x) { return x.id === btn.dataset.show; });
-        var box = $('#issued'); box.innerHTML = shareBlock(b); box.classList.remove('hide'); wireShare(box);
-        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-    el.querySelectorAll('[data-del-b]').forEach(function (btn) {
-      btn.addEventListener('click', function () { if (confirm('Remove this badge from the list? Its link will still verify.')) { BFP.deleteBadge(btn.dataset.delB); renderBadges(); } });
-    });
-  }
-
-  function prefill(resultId) {
-    var r = BFP.getResult(resultId); if (!r) return;
-    var T = window.BFP_TESTS[r.test];
-    $('#bn').value = r.name; $('#br').value = r.id;
-    if (T) { $('#bt').value = T.badge; }
-    $('#bx').value = T ? 'Completed the ' + T.short.toLowerCase() + ' on ' + BFP.fmtDate(r.date, true) + '.' : '';
-    $('#issue').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#be').focus();
-  }
-
-  function init() {
-    keyStatus();
-    $('#bd').value = BFP.today();
-    $('#bt').addEventListener('change', function () { $('#customWrap').classList.toggle('hide', this.value !== '__custom'); });
-
-    var guest = BFP.ROOT; $('#guestUrl').textContent = guest; BFP.qrInto($('#guestQr'), guest);
-    $('#copyGuest').addEventListener('click', function () { BFP.copy(guest); });
-
-    $('#issue').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      var title = $('#bt').value === '__custom' ? $('#bc').value.trim() : $('#bt').value;
-      if (!title) { $('#bc').focus(); return; }
-      var payload = { v: 1, id: BFP.uid('BFP'), n: $('#bn').value.trim(), b: title, d: $('#bd').value, i: BFP.ISSUER };
-      var x = $('#bx').value.trim(); if (x) payload.x = x;
-      try {
-        var token = await BFP.signBadge(payload);
-        var b = { id: payload.id, token: token, payload: payload, email: $('#be').value.trim(), result: $('#br').value, issuedAt: new Date().toISOString() };
-        BFP.saveBadge(b);
-        var box = $('#issued'); box.innerHTML = shareBlock(b); box.classList.remove('hide'); wireShare(box);
-        box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        this.reset(); $('#bd').value = BFP.today(); $('#customWrap').classList.add('hide'); renderBadges();
-      } catch (err) { alert(err.message); }
-    });
-
-    $('#exp').addEventListener('click', function () {
-      var a = document.createElement('a'); a.download = 'bfp-demo-data-' + BFP.today() + '.json';
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(BFP.exportAll(), null, 1)], { type: 'application/json' })); a.click();
-    });
-    $('#imp').addEventListener('change', async function (e) {
-      try { BFP.importAll(JSON.parse(await e.target.files[0].text())); renderResults(); renderBadges(); BFP.toast('Data imported'); }
-      catch (err) { alert('Could not read that file.'); }
-    });
-    $('#clr').addEventListener('click', function () {
-      if (confirm('Clear all results and the badge list on this laptop? Issued badge links will still verify.')) { BFP.clearAll(); renderResults(); renderBadges(); }
-    });
-
-    renderResults(); renderBadges();
-    var issue = new URLSearchParams(location.search).get('issue'); if (issue) prefill(issue);
-  }
-
-  BFP.gate('admin').then(function () { $('#main').hidden = false; init(); });
-})();
-</script>
+<script src="../assets/pages/admin.js"></script>
 </body>
 </html>
