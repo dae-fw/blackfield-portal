@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://blackfieldpartners.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://blackfieldpartners.com; connect-src 'self' https://tcmjqdmecfaomwmwxeyn.supabase.co wss://tcmjqdmecfaomwmwxeyn.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Verify a credential | Blackfield Partners</title>
@@ -24,6 +24,7 @@
   <div id="out" aria-live="polite"><div class="loader" role="status"><span></span><span></span><span></span><span></span><b class="sr">Checking</b></div></div>
 
   <section class="cr-card no-print" style="margin-top:20px" aria-labelledby="chk">
+    <div class="chk-grid"><div>
     <span class="kick" id="chk"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Check a credential</span>
     <div class="btns" style="margin:20px 0">
       <button class="btn" id="scanBtn" type="button">Scan QR code</button>
@@ -38,6 +39,9 @@
       <div class="field" style="margin:0"><label for="code">Or paste a credential link</label><input id="code" type="text" autocomplete="off"></div>
       <div><button class="btn ghost" type="submit">Verify</button></div>
     </form>
+    </div>
+    <aside class="phone-qr" aria-label="Open on your phone"><div id="phoneQr"></div><p>Scan to open this page on your phone</p></aside>
+    </div>
   </section>
   <p class="note">A credential confirms that Blackfield Partners issued it to the named person on the stated date, and that it has not been changed since. It does not show the person’s detailed results.</p>
 </main>
@@ -45,6 +49,7 @@
 <script src="../assets/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/pages/verify.js"></script>
 </body>

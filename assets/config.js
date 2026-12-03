@@ -2,6 +2,6 @@
 // The anon key is designed to be public; the database rules in supabase/schema.sql protect the data.
 // Never put the service_role key here.
 window.BFP_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://tcmjqdmecfaomwmwxeyn.supabase.co',
+  supabaseAnonKey: 'sb_publishable_mqDH3V6cOJcqliTXMaKbeA_i9fLSSO_'
 };

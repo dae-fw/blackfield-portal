@@ -167,3 +167,12 @@ body.cr { font-family: "Poppins", system-ui, sans-serif; font-weight: 400; backg
 .cr .bar { background: #F7F5F0; }
 .cr .status { border-radius: 999px; font-weight: 600; padding: 7px 14px; }
 .cr .note { border-top: 0; color: #5C5952; }
+
+/* Verify: QR to open the page on a phone, shown on desktop only */
+.phone-qr { display: none; }
+@media (min-width: 760px) and (hover: hover) and (pointer: fine) {
+  .chk-grid { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; }
+  .phone-qr { display: block; width: 150px; text-align: center; padding-left: 40px; border-left: 1px solid #E3DFD6; }
+  .phone-qr svg { width: 150px; height: 150px; display: block; }
+  .phone-qr p { margin: 10px 0 0; font: 500 12px/1.4 "Poppins", system-ui, sans-serif; color: #5C5952; }
+}

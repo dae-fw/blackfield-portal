@@ -94,5 +94,7 @@
   });
   addEventListener('pagehide', stopScan);
 
+  BFP.qrInto(document.getElementById('phoneQr'), location.origin + location.pathname);
+
   check(new URLSearchParams(location.search).get('c'));
 })();
