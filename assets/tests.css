@@ -1,0 +1,79 @@
+/* Test screens. Each test has its own look, set by a class on <body>: .t-police or .t-teacher. */
+.tst { min-height: calc(100vh - 66px); }
+.tst-band { padding: 40px var(--g) 44px; }
+.tst-inner { max-width: 760px; margin: 0 auto; }
+.tst-body { padding: 36px var(--g) 80px; }
+.tst h1 { font-size: clamp(30px, 4.4vw, 48px); line-height: 1.08; }
+.tst .kicker { font: 600 11.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; }
+.tst .note { border-top: 0; margin-top: 24px; }
+.tst-card { padding: clamp(22px, 4vw, 36px); }
+.tst-opts { display: grid; gap: 12px; margin-top: 26px; }
+.tst-opt { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: center; width: 100%; text-align: left; cursor: pointer; padding: 16px 18px; font: 400 16px/1.45 var(--sans); transition: border-color .2s, background .2s, transform .2s; }
+.tst-opt:active { transform: scale(.99); }
+.tst-opt .key { display: grid; place-items: center; width: 34px; height: 34px; font: 600 14px var(--sans); }
+.tst-form .field input { font-size: 16px; padding: 13px 14px; }
+.tst-done .btns { margin-top: 28px; }
+
+/* ---- Uniformed personnel: navy and gold, like a duty briefing ---- */
+body.t-police { background: #EDF0F4; color: #0F1B2D; }
+.t-police .bar { background: #0F1B2D; border-bottom: 0; }
+.t-police .bar, .t-police .bar a, .t-police .brand { color: #F2F4F7; }
+.t-police .tst-band { background: #0F1B2D; color: #F2F4F7; }
+.t-police .kicker { color: #D4AF37; }
+.t-police .tst-band h1 { font-family: var(--sans); font-weight: 500; letter-spacing: -.01em; }
+.t-police .tst-band p { color: #B7C0CE; }
+.t-police .shield { width: 34px; height: 40px; flex: none; }
+.t-police .head-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.t-police .segs { display: grid; grid-auto-flow: column; gap: 6px; margin-top: 22px; }
+.t-police .segs i { height: 4px; background: #2A3B55; }
+.t-police .segs i.on { background: #D4AF37; }
+.t-police .tst-card { background: #fff; border: 1px solid #D5DBE4; border-top: 4px solid #D4AF37; margin-top: -28px; position: relative; }
+.t-police .tst-card .kicker { color: #8A6D12; }
+.t-police .scene { font: 500 clamp(20px, 2.6vw, 26px)/1.35 var(--sans); color: #0F1B2D; margin-top: 10px; max-width: none; }
+.t-police .ask { margin-top: 22px; font-size: 14px; color: #4A5568; }
+.t-police .tst-opt { background: #F7F9FB; border: 1px solid #D5DBE4; color: #0F1B2D; }
+.t-police .tst-opt .key { background: #0F1B2D; color: #D4AF37; }
+.t-police .tst-opt:hover { border-color: #D4AF37; background: #FFFCF0; }
+.t-police .tst-opt:focus-visible { outline: 2px solid #D4AF37; outline-offset: 2px; }
+.t-police .btn { background: #0F1B2D; border-color: #0F1B2D; color: #fff; }
+.t-police .btn:hover { background: #8A6D12; border-color: #8A6D12; }
+.t-police .btn.ghost { background: transparent; color: #0F1B2D; }
+.t-police .tst-band .btn.ghost { background: transparent; color: #F2F4F7; border-color: #F2F4F7; }
+.t-police .tst-band .btn { background: #D4AF37; border-color: #D4AF37; color: #0F1B2D; }
+.t-police input:focus { outline-color: #D4AF37; }
+
+/* ---- Teachers: warm paper, chalkboard green, marigold ---- */
+body.t-teacher { background: #FBF6EC; color: #1E2A24; }
+.t-teacher .bar { background: #1F4A3A; border-bottom: 0; }
+.t-teacher .bar, .t-teacher .bar a, .t-teacher .brand { color: #FBF6EC; }
+.t-teacher .tst-band { background: #1F4A3A; color: #FBF6EC; }
+.t-teacher .kicker { color: #F2B544; }
+.t-teacher .tst-band h1 { font-family: var(--serif); font-weight: 400; }
+.t-teacher .tst-band p { color: #CFE0D7; }
+.t-teacher .day { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 26px; position: relative; }
+.t-teacher .day::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: #3E6E5B; }
+.t-teacher .day span { position: relative; display: grid; justify-items: start; gap: 8px; font-size: 11.5px; color: #9DBDAE; }
+.t-teacher .day span::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #1F4A3A; border: 2px solid #3E6E5B; }
+.t-teacher .day span.past::before { background: #3E6E5B; }
+.t-teacher .day span.now { color: #F2B544; font-weight: 500; }
+.t-teacher .day span.now::before { background: #F2B544; border-color: #F2B544; box-shadow: 0 0 0 5px rgba(242,181,68,.25); }
+.t-teacher .tst-card { background: #FFFDF8; border: 1px solid #E8DEC8; border-radius: 14px; margin-top: -28px; position: relative; }
+.t-teacher .where { font: italic 400 18px var(--serif); color: #6B7A72; }
+.t-teacher .scene { font: 400 clamp(24px, 3vw, 32px)/1.25 var(--serif); color: #1E2A24; margin-top: 8px; max-width: none; }
+.t-teacher .ask { margin-top: 20px; font-size: 14px; color: #6B7A72; }
+.t-teacher .tst-opt { background: #fff; border: 1px solid #E8DEC8; border-radius: 12px; color: #1E2A24; }
+.t-teacher .tst-opt .key { border-radius: 50%; background: #FDF1D8; color: #B7791F; }
+.t-teacher .tst-opt:hover { border-color: #F2B544; background: #FFF8E6; }
+.t-teacher .tst-opt:focus-visible { outline: 2px solid #F2B544; outline-offset: 2px; }
+.t-teacher .btn { background: #1F4A3A; border-color: #1F4A3A; color: #FBF6EC; border-radius: 999px; }
+.t-teacher .btn:hover { background: #E07A5F; border-color: #E07A5F; }
+.t-teacher .btn.ghost { background: transparent; color: #1F4A3A; }
+.t-teacher .tst-band .btn { background: #F2B544; border-color: #F2B544; color: #1E2A24; }
+.t-teacher .tst-band .btn.ghost { background: transparent; color: #FBF6EC; border-color: #FBF6EC; }
+.t-teacher .tst-form .field input { border-radius: 10px; }
+
+@media (max-width: 720px) {
+  .t-teacher .day span { font-size: 0; gap: 0; }
+  .t-teacher .day span.now { font-size: 11px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .tst-opt { transition: none; } }

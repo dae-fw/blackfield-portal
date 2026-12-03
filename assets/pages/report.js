@@ -31,7 +31,7 @@
       .sort(function (a, b) { return pctOf(a) - pctOf(b); })
       .map(function (k) { return '<li><span><strong style="font-weight:400">' + BFP.esc(T.dims[k].name) + ':</strong> ' + BFP.esc(T.dims[k].develop) + '</span></li>'; }).join('');
     var flags = (r.flags || []).length
-      ? r.flags.map(function (f) { return '<div class="flag">Situation ' + (+f.item || '') + ': ' + BFP.esc(f.text) + '</div>'; }).join('') +
+      ? r.flags.map(function (f) { return '<div class="flag">' + (f.item ? 'Situation ' + (+f.item) + ': ' : '') + BFP.esc(f.text) + '</div>'; }).join('') +
         '<p class="small muted" style="margin-top:10px">Flags go confidentially to a trained reviewer. A flag never triggers an automatic decision.</p>'
       : '<p class="muted">No flags for review.</p>';
 

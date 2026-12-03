@@ -49,14 +49,55 @@
     BFP.$('#cp').addEventListener('click', function () { BFP.copy(url); });
   }
 
-  document.getElementById('f').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var v = document.getElementById('code').value.trim(), m = v.match(/[?&]c=([^&#\s]+)/);
-    var token = m ? decodeURIComponent(m[1]) : v;
-    if (!/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(token)) { fail('Not <em>verified.</em>', 'That is not a credential link'); return; }
+  function useText(v) {
+    v = String(v || '').trim();
+    var m = v.match(/[?&]c=([^&#\s]+)/), token = m ? decodeURIComponent(m[1]) : v;
+    if (!/^[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+$/.test(token)) { fail('Not <em>verified.</em>', 'That is not a credential link'); window.scrollTo(0, 0); return; }
     history.replaceState(null, '', '?c=' + token);
     check(token); window.scrollTo(0, 0);
+  }
+
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault(); useText(document.getElementById('code').value);
   });
+
+  // ---- QR scanning: camera, or an uploaded photo ----
+  var stream = null, raf = 0, cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  function readFrom(source, w, h) {
+    if (!window.jsQR || !w || !h) return null;
+    var scale = Math.min(1, 1000 / Math.max(w, h)); cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+    cx.drawImage(source, 0, 0, cv.width, cv.height);
+    var code = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+    return code && code.data;
+  }
+  function stopScan() {
+    cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null;
+    document.getElementById('scanner').classList.add('hide');
+  }
+  document.getElementById('scanBtn').addEventListener('click', async function () {
+    var box = document.getElementById('scanner'), video = document.getElementById('cam'), msg = document.getElementById('scanMsg');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    } catch (e) { box.classList.remove('hide'); msg.textContent = 'Camera not available. Allow camera access, or upload a photo of the QR code.'; return; }
+    box.classList.remove('hide'); msg.textContent = 'Point the camera at the badge’s QR code.';
+    video.srcObject = stream; await video.play();
+    (function tick() {
+      var text = video.readyState >= 2 ? readFrom(video, video.videoWidth, video.videoHeight) : null;
+      if (text) { stopScan(); useText(text); return; }
+      raf = requestAnimationFrame(tick);
+    })();
+  });
+  document.getElementById('stopScan').addEventListener('click', stopScan);
+  document.getElementById('qrFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () {
+      var text = readFrom(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); e.target.value = '';
+      if (text) useText(text); else { fail('Not <em>verified.</em>', 'No QR code found in that image'); window.scrollTo(0, 0); }
+    };
+    img.src = url;
+  });
+  addEventListener('pagehide', stopScan);
 
   check(new URLSearchParams(location.search).get('c'));
 })();

@@ -25,10 +25,19 @@
   <div id="out" aria-live="polite"><p class="lede">Checking…</p></div>
 
   <section class="section no-print" aria-labelledby="chk">
-    <span class="label" id="chk">Check another credential</span>
+    <span class="label" id="chk">Check a credential</span>
+    <div class="btns" style="margin-bottom:18px">
+      <button class="btn" id="scanBtn" type="button">Scan QR code</button>
+      <label class="btn ghost" for="qrFile">Upload QR image</label><input id="qrFile" type="file" accept="image/*" class="hide">
+    </div>
+    <div id="scanner" class="hide" style="max-width:420px;margin-bottom:18px">
+      <video id="cam" playsinline muted style="width:100%;background:#000;display:block" aria-label="Camera view for scanning"></video>
+      <p class="small muted" id="scanMsg" style="margin-top:8px">Point the camera at the badge’s QR code.</p>
+      <button class="btn ghost small" id="stopScan" type="button" style="margin-top:8px">Stop camera</button>
+    </div>
     <form id="f" class="row2" style="align-items:end">
-      <div class="field" style="margin:0"><label for="code">Paste a credential link or code</label><input id="code" type="text" autocomplete="off"></div>
-      <div><button class="btn" type="submit">Verify</button></div>
+      <div class="field" style="margin:0"><label for="code">Or paste a credential link</label><input id="code" type="text" autocomplete="off"></div>
+      <div><button class="btn ghost" type="submit">Verify</button></div>
     </form>
   </section>
   <p class="note">A credential confirms that Blackfield Partners issued it to the named person on the stated date, and that it has not been changed since. It does not show the person’s detailed results.</p>
@@ -36,6 +45,7 @@
 
 <script src="../assets/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/pages/verify.js"></script>
 </body>

@@ -237,7 +237,6 @@
 
     var guest = BFP.ROOT; $('#guestUrl').textContent = guest; BFP.qrInto($('#guestQr'), guest);
     $('#copyGuest').addEventListener('click', function () { BFP.copy(guest); });
-    $('#guestWhere').textContent = db ? 'Their results come straight to this page.' : 'Their results stay on their own phone (local mode).';
 
     if (db) {
       $('#codesSec').classList.remove('hide'); loadCodes();
@@ -277,10 +276,10 @@
   BFP.gate('admin').then(function () {
     $('#main').hidden = false;
     if (db) {
-      $('#modeLine').textContent = 'Connected to the Blackfield Partners database. Sign in with your password and authenticator app.';
+      $('#modeLine').textContent = 'Connected to the database.';
       authFlow();
     } else {
-      $('#modeLine').textContent = 'Local mode: not connected to the database yet. Results and badges are kept in this browser only.';
+      $('#modeLine').textContent = 'Local mode: not connected to the database.';
       $('#app').classList.remove('hide'); startApp();
     }
   });
