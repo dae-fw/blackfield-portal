@@ -19,14 +19,35 @@
     authView('<form id="lf" style="max-width:420px" autocomplete="on">' +
       '<div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="username"></div>' +
       '<div class="field"><label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password"></div>' +
-      '<button class="btn" type="submit">Sign in</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p></form>');
+      '<button class="btn" type="submit">Sign in</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p>' +
+      '<p class="small muted" style="margin-top:18px">Invited as an admin? <a href="#" id="toSignup">Create your account</a></p></form>');
     $('#em').focus();
+    $('#toSignup').addEventListener('click', function (e) { e.preventDefault(); showSignup(); });
     $('#lf').addEventListener('submit', async function (e) {
       e.preventDefault(); var btn = this.querySelector('button'); btn.disabled = true;
       var r = await db.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
       btn.disabled = false;
       if (r.error) { $('#lf .err').textContent = 'Sign-in failed. Check the email and password.'; return; }
       authFlow();
+    });
+  }
+
+  function showSignup(msg) {
+    authView('<form id="sf" style="max-width:420px" autocomplete="on"><p class="small muted" style="margin-bottom:16px">Use the email address your invite was sent to.</p>' +
+      '<div class="field"><label for="sem">Email</label><input id="sem" type="email" required autocomplete="username"></div>' +
+      '<div class="field"><label for="spw">Password, at least 12 characters</label><input id="spw" type="password" minlength="12" required autocomplete="new-password"></div>' +
+      '<button class="btn" type="submit">Create account</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p>' +
+      '<p class="small muted" style="margin-top:18px"><a href="#" id="toLogin">Back to sign-in</a></p></form>');
+    $('#sem').focus();
+    $('#toLogin').addEventListener('click', function (e) { e.preventDefault(); showLogin(); });
+    $('#sf').addEventListener('submit', async function (e) {
+      e.preventDefault(); var btn = this.querySelector('button'); btn.disabled = true;
+      var r = await db.auth.signUp({ email: $('#sem').value.trim().toLowerCase(), password: $('#spw').value, options: { emailRedirectTo: location.origin + location.pathname } });
+      btn.disabled = false;
+      if (r.error) { $('#sf .err').textContent = r.error.message; return; }
+      if (r.data.session) { authFlow(); return; }
+      authView('<p>Check your inbox for a confirmation email from Supabase. Open the link, then come back here and sign in.</p><div class="btns" style="margin-top:14px"><button class="btn" id="bl" type="button">Go to sign-in</button></div>');
+      $('#bl').addEventListener('click', function () { showLogin(); });
     });
   }
 
@@ -64,14 +85,16 @@
   }
 
   async function confirmAdmin() {
+    await db.rpc('claim_admin_invite');
     var r = await db.rpc('is_admin');
     if (r.error || r.data !== true) {
-      authView('<p>This account is signed in but is not an admin.</p><div class="btns" style="margin-top:14px"><button class="btn ghost" id="so" type="button">Sign out</button></div>');
+      authView('<p>This account is signed in but is not an admin. Ask an admin to invite this email address.</p><div class="btns" style="margin-top:14px"><button class="btn ghost" id="so" type="button">Sign out</button></div>');
       $('#so').addEventListener('click', signOut); return;
     }
     var u = (await db.auth.getUser()).data.user;
     $('#auth').classList.add('hide'); $('#app').classList.remove('hide');
-    $('#sessionBar').innerHTML = '<span class="status ok">✓ Signed in with two-factor: ' + esc(u.email) + '</span><button class="btn ghost small" id="so" type="button">Sign out</button>';
+    state.me = u.id; state.super = (await db.rpc('is_super')).data === true;
+    $('#sessionBar').innerHTML = '<span class="status ok">✓ Signed in with two-factor: ' + esc(u.email) + (state.super ? ' · Super admin' : ' · Admin') + '</span><button class="btn ghost small" id="so" type="button">Sign out</button>';
     $('#so').addEventListener('click', signOut);
     startApp();
   }
@@ -202,13 +225,13 @@
     var r = await db.from('access_codes').select('code_hash,label,active,created_at').order('created_at', { ascending: false });
     var el = $('#codes');
     if (r.error) { el.innerHTML = '<p class="empty">Could not load guest codes.</p>'; return; }
-    if (!r.data.length) { el.innerHTML = '<p class="empty">No guest codes yet. Add one so attendees can take the demos.</p>'; return; }
+    if (!r.data.length) { el.innerHTML = '<p class="empty">No guest PINs yet. Add one so attendees can open the portal.</p>'; return; }
     el.innerHTML = '<table><thead><tr><th>Label</th><th>Added</th><th>Status</th><th></th></tr></thead><tbody>' +
       r.data.map(function (c) {
         return '<tr><td>' + esc(c.label || '') + '</td><td>' + BFP.fmtDate(c.created_at) + '</td><td>' +
           (c.active ? '<span class="status ok">On</span>' : '<span class="status bad">Off</span>') + '</td><td>' +
           '<button class="btn ghost small" type="button" data-code="' + esc(c.code_hash) + '" data-on="' + (c.active ? '0' : '1') + '">' + (c.active ? 'Turn off' : 'Turn on') + '</button></td></tr>';
-      }).join('') + '</tbody></table><p class="note">Codes are stored only as fingerprints. Write a code down when you create it: it cannot be shown again.</p>';
+      }).join('') + '</tbody></table><p class="note">PINs are stored only as fingerprints. Write a PIN down when you create it: it cannot be shown again.</p>';
     el.querySelectorAll('[data-code]').forEach(function (b) {
       b.addEventListener('click', async function () {
         var r2 = await db.from('access_codes').update({ active: b.dataset.on === '1' }).eq('code_hash', b.dataset.code);
@@ -219,6 +242,47 @@
   async function sha256Hex(t) {
     var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
     return Array.from(new Uint8Array(buf), function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  // ---------- Admins and invites ----------
+  async function loadAdmins() {
+    var a = await db.from('admins').select('user_id,email,role,created_at').order('created_at');
+    var el = $('#admins');
+    if (a.error) { el.innerHTML = '<p class="empty">Could not load admins. Run the latest database update.</p>'; return; }
+    el.innerHTML = '<table><thead><tr><th>Email</th><th>Role</th><th>Since</th><th></th></tr></thead><tbody>' +
+      a.data.map(function (x) {
+        var me = x.user_id === state.me;
+        return '<tr><td>' + esc(x.email || '') + (me ? ' <span class="small muted">(you)</span>' : '') + '</td><td>' + (x.role === 'super' ? 'Super admin' : 'Admin') + '</td><td>' + BFP.fmtDate(x.created_at) + '</td><td>' +
+          (state.super && !me ? '<button class="btn ghost small" type="button" data-rm="' + esc(x.user_id) + '" data-em="' + esc(x.email || '') + '">Remove</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    el.querySelectorAll('[data-rm]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        if (!confirm('Remove ' + b.dataset.em + ' as an admin? They will lose access right away.')) return;
+        var r = await db.from('admins').delete().eq('user_id', b.dataset.rm);
+        if (r.error) { alert('Could not remove: ' + r.error.message); return; }
+        BFP.toast('Admin removed'); loadAdmins();
+      });
+    });
+    var inv = await db.from('admin_invites').select('email,created_at,expires_at,accepted_at').is('accepted_at', null).order('created_at', { ascending: false });
+    var ie = $('#invites');
+    if (inv.error || !inv.data.length) { ie.innerHTML = ''; return; }
+    ie.innerHTML = '<table><thead><tr><th>Invited</th><th>Expires</th><th></th></tr></thead><tbody>' +
+      inv.data.map(function (x) {
+        var expired = new Date(x.expires_at) < new Date();
+        return '<tr><td>' + esc(x.email) + '</td><td>' + (expired ? '<span class="status bad">Expired</span>' : BFP.fmtDate(x.expires_at)) + '</td><td>' +
+          '<button class="btn ghost small" type="button" data-cx="' + esc(x.email) + '">Cancel</button></td></tr>';
+      }).join('') + '</tbody></table>';
+    ie.querySelectorAll('[data-cx]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var r = await db.from('admin_invites').delete().eq('email', b.dataset.cx);
+        if (r.error) { alert(r.error.message); return; } loadAdmins();
+      });
+    });
+  }
+  function inviteMessage(email) {
+    var url = location.origin + location.pathname;
+    var body = 'Hi,\n\nYou have been invited as an admin of the Blackfield Partners portal.\n\n1. Open ' + url + '\n2. Choose "Create your account" and sign up with this email address (' + email + ').\n3. Confirm your email, sign in, and set up two-factor sign-in with an authenticator app.\n\nThe invite expires in 7 days.\n\nBlackfield Partners';
+    return 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Admin invite: Blackfield Partners portal') + '&body=' + encodeURIComponent(body);
   }
 
   // ---------- Issue ----------
@@ -239,13 +303,21 @@
     $('#copyGuest').addEventListener('click', function () { BFP.copy(guest); });
 
     if (db) {
+      $('#adminsSec').classList.remove('hide'); loadAdmins();
+      $('#inviteForm').addEventListener('submit', async function (e) {
+        e.preventDefault(); var email = $('#invEmail').value.trim().toLowerCase();
+        var r = await db.from('admin_invites').upsert({ email: email, invited_by: state.me, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null });
+        if (r.error) { alert('Could not invite: ' + r.error.message); return; }
+        this.reset(); loadAdmins(); BFP.toast('Invite created');
+        if (confirm('Invite saved. Open an email to ' + email + ' with sign-up steps?')) location.href = inviteMessage(email);
+      });
       $('#codesSec').classList.remove('hide'); loadCodes();
       $('#codeForm').addEventListener('submit', async function (e) {
         e.preventDefault(); var code = $('#newCode').value.trim(), label = $('#newLabel').value.trim();
-        if (code.length < 8) return;
+        if (!/^[0-9]{6}$/.test(code)) { alert('Use exactly 6 digits.'); return; }
         var r = await db.from('access_codes').insert({ code_hash: await sha256Hex(code), label: label });
         if (r.error) { alert(r.error.code === '23505' ? 'That code already exists.' : r.error.message); return; }
-        this.reset(); BFP.toast('Guest code added'); loadCodes();
+        this.reset(); BFP.toast('Guest PIN added'); loadCodes();
       });
     }
 
@@ -273,12 +345,14 @@
     loadData().then(function () { var issue = new URLSearchParams(location.search).get('issue'); if (issue) prefill(issue); });
   }
 
-  BFP.gate('admin').then(function () {
+  if (db) {
+    // Connected: go straight to email, password, and two-factor sign-in.
     $('#main').hidden = false;
-    if (db) {
-      $('#modeLine').textContent = 'Connected to the database.';
-      authFlow();
-    } else {
+    $('#modeLine').textContent = '';
+    authFlow();
+  } else BFP.gate('admin').then(function () {
+    $('#main').hidden = false;
+    {
       $('#modeLine').textContent = 'Local mode: not connected to the database.';
       $('#app').classList.remove('hide'); startApp();
     }
