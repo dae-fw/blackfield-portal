@@ -181,9 +181,10 @@ Deno.serve(async (req) => {
       const id = String(input.result_id || "").slice(0, 40);
       // Claim the result: only once, and only right after it was submitted.
       const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-      const { data: r } = await service.from("results").update({ emailed_at: new Date().toISOString() })
+      const { data: r, error: dbErr } = await service.from("results").update({ emailed_at: new Date().toISOString() })
         .eq("id", id).is("emailed_at", null).gte("created_at", since)
         .select("id,test,name,org,department,email,flags,created_at").maybeSingle();
+      if (dbErr) return reply(origin, 500, { error: "Database: " + dbErr.message });
       if (!r) return reply(origin, 404, { error: "Nothing to send." });
       if (r.email) { await send(r.email, resultReceipt(r)); sent.push("taker"); }
       if (admin) {
@@ -200,11 +201,16 @@ Deno.serve(async (req) => {
       const ok = await user.rpc("is_admin");
       if (ok.error || ok.data !== true) return reply(origin, 403, { error: "Only admins signed in with two-factor can send badges." });
       const id = String(input.badge_id || "").slice(0, 40);
-      const { data: b } = await service.from("badges").update({ emailed_at: new Date().toISOString() })
+      const { data: b, error: dbErr } = await service.from("badges").update({ emailed_at: new Date().toISOString() })
         .eq("id", id).is("emailed_at", null).is("revoked_at", null).select("id,token,payload,email,issued_by").maybeSingle();
-      if (!b) return reply(origin, 404, { error: "Nothing to send." });
+      if (dbErr) return reply(origin, 500, { error: "Database: " + dbErr.message });
+      if (!b) return reply(origin, 404, { error: "This badge was already emailed, or it was revoked." });
       const url = PORTAL + "verify/?c=" + b.token;
-      if (b.email) { await send(b.email, badgeEmail(b, url, linkedIn(b.payload, url))); sent.push("recipient"); }
+      if (b.email) {
+        try { await send(b.email, badgeEmail(b, url, linkedIn(b.payload, url))); }
+        catch (e) { await service.from("badges").update({ emailed_at: null }).eq("id", b.id); throw e; } // so it can be retried
+        sent.push("recipient");
+      }
       if (admin) {
         const by = await service.from("admins").select("email").eq("user_id", b.issued_by).maybeSingle();
         await send(admin, notice("badge", { name: b.payload.n, badge: b.payload.b, email: b.email, id: b.id, by: by.data?.email || "An admin", link: url }));

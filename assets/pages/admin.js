@@ -132,7 +132,7 @@
       var b = await db.from('badges').select('*').order('issued_at', { ascending: false }).limit(500);
       if (r.error || b.error) { BFP.toast('Could not load data from the server'); }
       state.results = (r.data || []).map(function (d) { return { id: d.id, test: d.test, name: d.name, org: d.org, dept: d.department, date: d.created_at, dims: d.dims, flags: d.flags }; });
-      state.badges = (b.data || []).map(function (d) { return { id: d.id, token: d.token, payload: d.payload, email: d.email, revoked: !!d.revoked_at, revokedAt: d.revoked_at }; });
+      state.badges = (b.data || []).map(function (d) { return { id: d.id, token: d.token, payload: d.payload, email: d.email, revoked: !!d.revoked_at, revokedAt: d.revoked_at, emailedAt: d.emailed_at }; });
     } else {
       state.results = BFP.results();
       state.badges = BFP.badges();
@@ -157,6 +157,15 @@
         '<button class="btn ghost" type="button" data-copy="' + esc(url) + '">Copy link</button>' +
         '<button class="btn ghost" type="button" data-png="' + esc(b.id) + '">Download image</button>' +
       '</div></div></div>';
+  }
+  // Email a badge through the server; shows the real reason if it fails.
+  async function emailBadge(id, email) {
+    var m = await db.functions.invoke(BFP.FN.notify, { body: { kind: 'badge', badge_id: id } });
+    if (!m.error) { BFP.toast('Badge emailed to ' + email); return true; }
+    var why = m.error.message;
+    try { var j = await m.error.context.json(); if (j && j.error) why = j.error; } catch (_) {}
+    alert('The badge is issued, but the email did not send.\n\nReason: ' + why);
+    return false;
   }
   function showShare(b) {
     var box = $('#issued'); box.innerHTML = shareBlock(b); box.classList.remove('hide');
@@ -197,6 +206,7 @@
         return '<tr><td>' + esc(b.payload.n) + (b.email ? '<div class="small muted">' + esc(b.email) + '</div>' : '') + '</td><td>' + esc(b.payload.b) + '</td>' +
           '<td>' + BFP.fmtDate(b.payload.d) + '</td><td>' + (b.revoked ? '<span class="status bad">Revoked</span>' : '<span class="status ok">Active</span>') + '</td><td><div class="btns">' +
           '<button class="btn ghost small" type="button" data-show="' + esc(b.id) + '">Share</button>' +
+          (db && b.email && !b.revoked && !b.emailedAt ? '<button class="btn ghost small" type="button" data-mail="' + esc(b.id) + '">Email badge</button>' : '') +
           (db && !b.revoked ? '<button class="btn ghost small" type="button" data-revoke="' + esc(b.id) + '">Revoke</button>' : '') +
           (db && b.revoked ? '<button class="btn ghost small" type="button" data-restore="' + esc(b.id) + '">Restore</button>' : '') +
           '</div></td></tr>';
@@ -204,6 +214,13 @@
       (db ? '' : '<p class="note">Local mode: revoking needs the database connection.</p>');
     el.querySelectorAll('[data-show]').forEach(function (btn) {
       btn.addEventListener('click', function () { showShare(state.badges.find(function (x) { return x.id === btn.dataset.show; })); });
+    });
+    el.querySelectorAll('[data-mail]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var b = state.badges.find(function (x) { return x.id === btn.dataset.mail; });
+        btn.disabled = true;
+        if (await emailBadge(b.id, b.email)) loadData(); else btn.disabled = false;
+      });
     });
     el.querySelectorAll('[data-revoke]').forEach(function (btn) {
       btn.addEventListener('click', async function () {
@@ -345,9 +362,7 @@
             throw new Error(msg);
           }
           b = { id: r.data.payload.id, token: r.data.token, payload: r.data.payload, email: $('#be').value.trim(), revoked: false };
-          if (b.email) db.functions.invoke(BFP.FN.notify, { body: { kind: 'badge', badge_id: b.id } }).then(function (m) {
-            BFP.toast(m.error ? 'Badge issued. The email did not send; use Send by email.' : 'Badge issued and emailed to ' + b.email);
-          });
+          if (b.email) emailBadge(b.id, b.email);
         } else {
           var payload = { v: 1, id: BFP.uid('BFP'), n: $('#bn').value.trim(), b: title, d: $('#bd').value, i: BFP.ISSUER };
           var x = $('#bx').value.trim(); if (x) payload.x = x;
