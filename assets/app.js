@@ -64,9 +64,10 @@
 
   // Access screen. Guests get a 6-digit PIN keypad; admin keeps a passcode field.
   // The guest PIN is kept for this tab only, because the server checks it again when a result is submitted.
-  function gate(kind) {
+  // opts.always: ask every time this page opens (the portal home), ignoring an earlier unlock.
+  function gate(kind, opts) {
     return new Promise(function (resolve) {
-      var ok = sessionStorage.getItem(KEYS.unlock + kind) === '1' || (kind === 'guest' && sessionStorage.getItem(KEYS.unlock + 'admin') === '1');
+      var ok = !(opts && opts.always) && (sessionStorage.getItem(KEYS.unlock + kind) === '1' || (kind === 'guest' && sessionStorage.getItem(KEYS.unlock + 'admin') === '1'));
       if (ok) { resolve(); return; }
       var g = document.createElement('div'); g.className = 'gate';
       document.body.appendChild(g); document.documentElement.classList.add('gated');
