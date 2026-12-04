@@ -300,8 +300,6 @@
     $('#bd').value = BFP.today();
     $('#bt').addEventListener('change', function () { $('#customWrap').classList.toggle('hide', this.value !== '__custom'); });
 
-    var guest = BFP.ROOT; $('#guestUrl').textContent = guest; BFP.qrInto($('#guestQr'), guest);
-    $('#copyGuest').addEventListener('click', function () { BFP.copy(guest); });
 
     if (db) {
       $('#adminsSec').classList.remove('hide'); loadAdmins();
