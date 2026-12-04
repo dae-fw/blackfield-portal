@@ -19,10 +19,8 @@
     authView('<form id="lf" style="max-width:420px" autocomplete="on">' +
       '<div class="field"><label for="em">Email</label><input id="em" type="email" required autocomplete="username"></div>' +
       '<div class="field"><label for="pw">Password</label><input id="pw" type="password" required autocomplete="current-password"></div>' +
-      '<button class="btn" type="submit">Sign in</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p>' +
-      '<p class="small muted" style="margin-top:18px">Invited as an admin? <a href="#" id="toSignup">Create your account</a></p></form>');
+      '<button class="btn" type="submit">Sign in</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p></form>');
     $('#em').focus();
-    $('#toSignup').addEventListener('click', function (e) { e.preventDefault(); showSignup(); });
     $('#lf').addEventListener('submit', async function (e) {
       e.preventDefault(); var btn = this.querySelector('button'); btn.disabled = true;
       var r = await db.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
@@ -32,21 +30,25 @@
     });
   }
 
-  function showSignup(msg) {
-    authView('<form id="sf" style="max-width:420px" autocomplete="on"><p class="small muted" style="margin-bottom:16px">Use the email address your invite was sent to.</p>' +
-      '<div class="field"><label for="sem">Email</label><input id="sem" type="email" required autocomplete="username"></div>' +
-      '<div class="field"><label for="spw">Password, at least 12 characters</label><input id="spw" type="password" minlength="12" required autocomplete="new-password"></div>' +
-      '<button class="btn" type="submit">Create account</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px">' + esc(msg || '') + '</p>' +
-      '<p class="small muted" style="margin-top:18px"><a href="#" id="toLogin">Back to sign-in</a></p></form>');
-    $('#sem').focus();
-    $('#toLogin').addEventListener('click', function (e) { e.preventDefault(); showLogin(); });
+  // Account setup, reachable only from an invite link (?invite=...). The database also rejects sign-ups without one.
+  async function showInvite(token) {
+    authView('<p class="small muted">Checking your invite…</p>');
+    var r = await db.rpc('invite_email', { t: token }), email = r.data;
+    history.replaceState(null, '', location.pathname);
+    if (r.error || !email) { showLogin('That invite link is not valid. It may have expired or already been used. Ask an admin for a new one.'); return; }
+    authView('<form id="sf" style="max-width:420px" autocomplete="on"><h2 style="margin-bottom:6px">Set up your admin account</h2>' +
+      '<p class="small muted" style="margin-bottom:18px">You were invited as an admin of the Blackfield Partners portal.</p>' +
+      '<div class="field"><label for="sem">Email</label><input id="sem" type="email" value="' + esc(email) + '" readonly autocomplete="username"></div>' +
+      '<div class="field"><label for="spw">Choose a password, at least 12 characters</label><input id="spw" type="password" minlength="12" required autocomplete="new-password"></div>' +
+      '<button class="btn" type="submit">Create account</button><p class="err small" role="alert" style="color:var(--accent);margin-top:10px"></p></form>');
+    $('#spw').focus();
     $('#sf').addEventListener('submit', async function (e) {
       e.preventDefault(); var btn = this.querySelector('button'); btn.disabled = true;
-      var r = await db.auth.signUp({ email: $('#sem').value.trim().toLowerCase(), password: $('#spw').value, options: { emailRedirectTo: location.origin + location.pathname } });
+      var u = await db.auth.signUp({ email: email, password: $('#spw').value, options: { data: { invite: token }, emailRedirectTo: location.origin + location.pathname } });
       btn.disabled = false;
-      if (r.error) { $('#sf .err').textContent = r.error.message; return; }
-      if (r.data.session) { authFlow(); return; }
-      authView('<p>Check your inbox for a confirmation email from Supabase. Open the link, then come back here and sign in.</p><div class="btns" style="margin-top:14px"><button class="btn" id="bl" type="button">Go to sign-in</button></div>');
+      if (u.error) { $('#sf .err').textContent = u.error.message; return; }
+      if (u.data.session) { authFlow(); return; }
+      authView('<p>Almost done. Check your inbox for a confirmation email, open the link, then sign in here.</p><div class="btns" style="margin-top:14px"><button class="btn" id="bl" type="button">Go to sign-in</button></div>');
       $('#bl').addEventListener('click', function () { showLogin(); });
     });
   }
@@ -279,9 +281,8 @@
       });
     });
   }
-  function inviteMessage(email) {
-    var url = location.origin + location.pathname;
-    var body = 'Hi,\n\nYou have been invited as an admin of the Blackfield Partners portal.\n\n1. Open ' + url + '\n2. Choose "Create your account" and sign up with this email address (' + email + ').\n3. Confirm your email, sign in, and set up two-factor sign-in with an authenticator app.\n\nThe invite expires in 7 days.\n\nBlackfield Partners';
+  function inviteMessage(email, link) {
+    var body = 'Hi,\n\nYou have been invited as an admin of the Blackfield Partners portal.\n\nSet up your account here (the link works once and expires in 7 days):\n' + link + '\n\nYou will choose a password, then set up two-factor sign-in with an authenticator app such as Google Authenticator.\n\nBlackfield Partners';
     return 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Admin invite: Blackfield Partners portal') + '&body=' + encodeURIComponent(body);
   }
 
@@ -306,10 +307,16 @@
       $('#adminsSec').classList.remove('hide'); loadAdmins();
       $('#inviteForm').addEventListener('submit', async function (e) {
         e.preventDefault(); var email = $('#invEmail').value.trim().toLowerCase();
-        var r = await db.from('admin_invites').upsert({ email: email, invited_by: state.me, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null });
+        var bytes = crypto.getRandomValues(new Uint8Array(24)), token = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        await db.from('admin_invites').delete().eq('email', email).is('accepted_at', null);
+        var r = await db.from('admin_invites').insert({ email: email, invited_by: state.me, token_hash: await sha256Hex(token), expires_at: new Date(Date.now() + 7 * 864e5).toISOString() });
         if (r.error) { alert('Could not invite: ' + r.error.message); return; }
-        this.reset(); loadAdmins(); BFP.toast('Invite created');
-        if (confirm('Invite saved. Open an email to ' + email + ' with sign-up steps?')) location.href = inviteMessage(email);
+        this.reset(); loadAdmins();
+        var link = location.origin + location.pathname + '?invite=' + token;
+        $('#inviteOut').innerHTML = '<div class="callout"><p><b>Invite link for ' + esc(email) + '</b>. It works once and expires in 7 days. Send it only to them.</p>' +
+          '<p class="small" style="word-break:break-all;margin-top:8px">' + esc(link) + '</p><div class="btns" style="margin-top:12px">' +
+          '<a class="btn small" href="' + esc(inviteMessage(email, link)) + '">Send by email</a><button class="btn ghost small" type="button" id="cpInv">Copy link</button></div></div>';
+        $('#cpInv').addEventListener('click', function () { BFP.copy(link); });
       });
       $('#codesSec').classList.remove('hide'); loadCodes();
       $('#codeForm').addEventListener('submit', async function (e) {
@@ -349,7 +356,8 @@
     // Connected: go straight to email, password, and two-factor sign-in.
     $('#main').hidden = false;
     $('#modeLine').textContent = '';
-    authFlow();
+    var invite = new URLSearchParams(location.search).get('invite');
+    if (invite && /^[0-9a-f]{48}$/.test(invite)) showInvite(invite); else authFlow();
   } else BFP.gate('admin').then(function () {
     $('#main').hidden = false;
     {

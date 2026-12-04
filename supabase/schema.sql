@@ -220,6 +220,41 @@ end $$;
 revoke all on function public.claim_admin_invite() from public;
 grant execute on function public.claim_admin_invite() to authenticated;
 
+-- 3. Invite links: each invite carries a one-time secret (only its fingerprint is stored).
+alter table public.admin_invites add column if not exists token_hash text;
+
+-- The invite page looks up which email a link belongs to. Unknown, used, or expired links get nothing.
+create or replace function public.invite_email(t text)
+returns text language sql stable security definer set search_path = public, extensions
+as $$
+  select email from admin_invites
+   where token_hash = encode(extensions.digest(t, 'sha256'), 'hex')
+     and accepted_at is null and expires_at > now()
+$$;
+revoke all on function public.invite_email(text) from public;
+grant execute on function public.invite_email(text) to anon, authenticated;
+
+-- 4. Sign-up guard: an account can only be created with a live invite link for that exact email.
+--    Turn it on in Authentication > Hooks > "Before User Created" > Postgres > public.hook_before_user_created.
+create or replace function public.hook_before_user_created(event jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions
+as $$
+declare
+  v_email text := lower(coalesce(event->'user'->>'email', ''));
+  v_token text := coalesce(event->'user'->'user_metadata'->>'invite', event->'user'->'raw_user_meta_data'->>'invite', '');
+begin
+  if v_token <> '' and exists (
+       select 1 from admin_invites
+        where email = v_email and accepted_at is null and expires_at > now()
+          and token_hash = encode(extensions.digest(v_token, 'sha256'), 'hex')) then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'Sign-up is by invitation only.'));
+end $$;
+revoke all on function public.hook_before_user_created(jsonb) from public, anon, authenticated;
+grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin;
+grant usage on schema public to supabase_auth_admin;
+
 -- ===== One-time setup, run these lines separately after the above =====
 -- 1. Create your admin login: Authentication > Users > Add user (email + strong password, auto-confirm).
 -- 2. Make it an admin (replace the email):
