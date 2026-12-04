@@ -2,17 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://blackfieldpartners.com; connect-src 'self' https://tcmjqdmecfaomwmwxeyn.supabase.co wss://tcmjqdmecfaomwmwxeyn.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <title>Verify a credential | Blackfield Partners</title>
 <meta name="description" content="Check that a Blackfield Partners digital badge is genuine and unchanged.">
 <link rel="icon" href="https://blackfieldpartners.com/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#F7F5F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BFP Verify">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Poppins:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/app.css?v=20261204i">
+<link rel="stylesheet" href="../assets/app.css?v=20261204j">
 </head>
 <body class="cr">
 <header class="bar">
@@ -43,14 +50,20 @@
     <aside class="phone-qr" aria-label="Open on your phone"><div id="phoneQr"></div><p>Open on your phone</p></aside>
     </div>
   </section>
+  <section class="install no-print" id="install" hidden>
+    <img src="icons/icon-192.png" alt="" width="52" height="52">
+    <div><b>Add Verify to your home screen</b><span id="installHow">Open it like an app, any time.</span></div>
+    <button class="btn" id="installBtn" type="button">Add</button>
+    <button class="install-x" id="installX" type="button" aria-label="Not now">×</button>
+  </section>
   <p class="note">A credential confirms that Blackfield Partners issued it to the named person on the stated date, and that it has not been changed since. It does not show the person’s detailed results.</p>
 </main>
 
-<script src="../assets/config.js?v=20261204i"></script>
+<script src="../assets/config.js?v=20261204j"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
-<script src="../assets/app.js?v=20261204i"></script>
-<script src="../assets/pages/verify.js?v=20261204i"></script>
+<script src="../assets/app.js?v=20261204j"></script>
+<script src="../assets/pages/verify.js?v=20261204j"></script>
 </body>
 </html>

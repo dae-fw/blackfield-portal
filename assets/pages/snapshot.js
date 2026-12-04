@@ -140,7 +140,7 @@
   function colorOf(v, RR) { var b = bin(v, RR[0], RR[1]); return { bg: STEPS[b], fg: b >= 3 ? '#fff' : '#1D1C1A' }; }
 
   // Tooltip that follows the pointer
-  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; moveTip(e); }
+  function showTip(e, html) { tip.innerHTML = html + '<small class="tip-sample">Sample data</small>'; tip.hidden = false; moveTip(e); }
   function moveTip(e) {
     var x = e.clientX + 16, y = e.clientY + 16, w = tip.offsetWidth, h = tip.offsetHeight;
     if (x + w > innerWidth - 8) x = e.clientX - w - 16; if (y + h > innerHeight - 8) y = e.clientY - h - 16;
@@ -154,7 +154,7 @@
     if (!rowOf(state.region)) state.region = 'NCR';
     var measures = ['overall'].concat(dims);
     main.innerHTML =
-      '<div class="sim">Simulated data for demonstration. Not actual PNP, DepEd, or MBHTE results.</div>' +
+      '<div class="sim">Sample data for demonstration only. Not actual PNP, DepEd, or MBHTE results.</div>' +
       '<header class="snap-head">' +
         '<div><span class="kick"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>National snapshot · July to November 2026</span>' +
         '<h1>' + fmt(TOTAL) + ' assessments across 18 regions.</h1></div>' +
@@ -166,6 +166,7 @@
           ['police', 'teacher'].map(function (t) { var X = DATA[t]; return '<button role="tab" type="button" data-track="' + t + '" aria-selected="' + (state.track === t) + '">' + X.T.org + '<span>' + fmt(X.N) + ' ' + X.T.people + '</span></button>'; }).join('') +
         '</div>' +
         '<div class="chips" role="group" aria-label="Measure">' + measures.map(function (k) { return '<button type="button" data-dim="' + k + '" aria-pressed="' + (state.dim === k) + '">' + esc(dimName(D, k)) + '</button>'; }).join('') + '</div>' +
+        '<span class="tb-sample" title="Sample data for demonstration only. Not actual PNP, DepEd, or MBHTE results.">Sample data</span>' +
         '<label class="pick"><span class="sr">Region</span><select id="regSel">' + D.rows.map(function (x) { return '<option value="' + x.reg.k + '"' + (x.reg.k === state.region ? ' selected' : '') + '>' + esc(x.reg.name) + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
 
@@ -208,8 +209,9 @@
       '<section class="panel method"><h2>Method and privacy</h2>' +
         '<p>Each person answered six workplace situations by choosing what they would be most and least likely to do. Answers are scored the same way for everyone, from 0 to 100 per quality. A score below ' + FLAG_AT + ' flags a pattern for a trained reviewer. Scores describe tendencies in these situations; they are not a validated rating of any person.</p>' +
         '<p>Results are shown only for groups of 30 or more. No individual answers appear in this report.</p>' +
-        '<p class="sim-inline">All figures on this page are simulated for demonstration.</p></section>';
+        '<p class="sim-inline">All figures on this page are sample data for demonstration only.</p></section>';
 
+    main.querySelectorAll('.panel h2').forEach(function (h) { h.insertAdjacentHTML('beforeend', ' <span class="tag-sample">Sample</span>'); });
     wire();
     placePill(false);
     // Numbers count up
@@ -256,7 +258,7 @@
     var dp = x.depts.slice().sort(function (a, b) { return b.overall - a.overall; });
     var el = $('#detail');
     el.innerHTML =
-      '<div class="d-top"><div><span class="kick">' + esc(x.org) + ' · ' + fmt(x.n) + ' ' + D.T.people + '</span><h2>' + esc(x.reg.name) + '</h2></div>' +
+      '<div class="d-top"><div><span class="kick">' + esc(x.org) + ' · ' + fmt(x.n) + ' ' + D.T.people + '</span><h2>' + esc(x.reg.name) + ' <span class="tag-sample">Sample</span></h2></div>' +
         '<div class="d-score"><b id="dScore">' + n1(first ? 0 : x.overall) + '</b><span class="delta ' + (ov >= 0 ? 'up' : 'down') + '">' + (ov >= 0 ? '▲ ' : '▼ ') + sign(ov) + ' vs national</span></div></div>' +
       '<div class="d-bars">' + dims.map(function (q) {
         var v = x.dims[q], d = v - D.nat[q];
@@ -406,18 +408,19 @@
     $('#summary').innerHTML =
       '<section class="s-page">' +
         '<div class="s-top"><span class="s-brand">Blackfield Partners</span><span>National snapshot · ' + today + '</span></div>' +
-        '<div class="s-sim">Simulated data for demonstration. Not actual PNP, DepEd, or MBHTE results.</div>' +
+        '<div class="s-sim">Sample data for demonstration only. Not actual PNP, DepEd, or MBHTE results.</div>' +
         '<h1>' + fmt(TOTAL) + ' assessments across 18 regions.</h1>' +
         '<p class="s-lede">Behavioral assessments of uniformed personnel and teachers, July to November 2026. Scores run from 0 to 100 for each quality.</p>' +
         '<h2>Key findings</h2><ol class="s-find">' + findings().map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ol>' +
         '<div class="s-two">' + miniMap(P) + miniMap(Tt) + '</div>' +
-      '</section>' +
+      '<p class="s-foot">Sample data for demonstration only · Blackfield Partners</p></section>' +
       '<section class="s-page">' +
         '<div class="s-top"><span class="s-brand">Blackfield Partners</span><span>National snapshot · page 2</span></div>' +
+        '<div class="s-sim">Sample data for demonstration only. Not actual PNP, DepEd, or MBHTE results.</div>' +
         '<div class="s-two">' + trackBlock(P) + trackBlock(Tt) + '</div>' +
         '<h2>Where to act first</h2><div class="s-two"><ol class="s-prio">' + prio(P) + '</ol><ol class="s-prio">' + prio(Tt) + '</ol></div>' +
-        '<h2>Method and privacy</h2><p class="s-small">Each person answered six workplace situations by choosing what they would be most and least likely to do, scored the same way for everyone. A score below ' + FLAG_AT + ' flags a pattern for a trained reviewer. Scores describe tendencies in these situations and are not a validated rating of any person. Groups under 30 people are not shown, and no individual answers appear. All figures are simulated for demonstration.</p>' +
-      '</section>';
+        '<h2>Method and privacy</h2><p class="s-small">Each person answered six workplace situations by choosing what they would be most and least likely to do, scored the same way for everyone. A score below ' + FLAG_AT + ' flags a pattern for a trained reviewer. Scores describe tendencies in these situations and are not a validated rating of any person. Groups under 30 people are not shown, and no individual answers appear. All figures are sample data for demonstration only.</p>' +
+        '<p class="s-foot">Sample data for demonstration only · Blackfield Partners</p></section>';
   }
 
   BFP.gate('guest').then(function () { main.hidden = false; render(); buildSummary(); });

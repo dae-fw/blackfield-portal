@@ -96,5 +96,27 @@
 
   BFP.qrInto(document.getElementById('phoneQr'), location.origin + location.pathname);
 
+  // ---- Save to home screen (web app) ----
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  (function () {
+    var box = document.getElementById('install'), btn = document.getElementById('installBtn'), how = document.getElementById('installHow'), deferred = null;
+    var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    var phone = matchMedia('(pointer: coarse)').matches;
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (standalone || !phone || localStorage.getItem('bfp.installDismissed') === '1') return;
+    function show() { box.hidden = false; }
+    addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; show(); });
+    if (ios) {
+      how.innerHTML = 'Tap <svg viewBox="0 0 20 20" width="15" height="15" aria-label="Share" style="vertical-align:-2px"><path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M5 9H4v8h12V9h-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Share, then <b>Add to Home Screen</b>.';
+      btn.hidden = true; box.classList.add('ios'); show();
+    }
+    btn.addEventListener('click', async function () {
+      if (deferred) { deferred.prompt(); var r = await deferred.userChoice; deferred = null; if (r.outcome === 'accepted') box.hidden = true; return; }
+      box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
+    });
+    document.getElementById('installX').addEventListener('click', function () { box.hidden = true; localStorage.setItem('bfp.installDismissed', '1'); });
+    addEventListener('appinstalled', function () { box.hidden = true; });
+  })();
+
   check(new URLSearchParams(location.search).get('c'));
 })();
