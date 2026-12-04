@@ -60,7 +60,7 @@
   }
 
   // Small haptic tick on phones that support it (Android). Silent elsewhere.
-  function haptic(p) { try { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(p || 8); } catch (e) {} }
+  function haptic(p) { try { if (navigator.vibrate && matchMedia('(pointer: coarse)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p || 8); } catch (e) {} }
 
   // Access screen. Guests get a 6-digit PIN keypad; admin keeps a passcode field.
   // The guest PIN is kept for this tab only, because the server checks it again when a result is submitted.
