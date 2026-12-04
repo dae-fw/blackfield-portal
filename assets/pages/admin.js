@@ -337,7 +337,7 @@
         var b;
         if (db) {
           // Signed and saved to the register on the server, so the key never leaves it.
-          var r = await db.functions.invoke('smooth-handler', { body: { name: $('#bn').value.trim(), title: title, date: $('#bd').value,
+          var r = await db.functions.invoke(BFP.FN.issue, { body: { name: $('#bn').value.trim(), title: title, date: $('#bd').value,
             details: $('#bx').value.trim(), email: $('#be').value.trim(), result_id: $('#br').value || '' } });
           if (r.error) {
             var msg = r.error.message;
@@ -345,6 +345,9 @@
             throw new Error(msg);
           }
           b = { id: r.data.payload.id, token: r.data.token, payload: r.data.payload, email: $('#be').value.trim(), revoked: false };
+          if (b.email) db.functions.invoke(BFP.FN.notify, { body: { kind: 'badge', badge_id: b.id } }).then(function (m) {
+            BFP.toast(m.error ? 'Badge issued. The email did not send; use Send by email.' : 'Badge issued and emailed to ' + b.email);
+          });
         } else {
           var payload = { v: 1, id: BFP.uid('BFP'), n: $('#bn').value.trim(), b: title, d: $('#bd').value, i: BFP.ISSUER };
           var x = $('#bx').value.trim(); if (x) payload.x = x;

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Interactive Demo</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -17,7 +18,8 @@
   #progressFill { height: 100%; background: #b8860b; width: 0%; border-radius: 4px; transition: width 0.3s ease; }
   #progressPct { font-size: 12px; font-weight: 700; color: #100c5c; min-width: 32px; text-align: right; }
 
-  #stage { position: absolute; inset: 0; overflow: hidden; }
+  #stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+  #frame { overflow: clip; }
   .dti-logo { position: absolute; top: 20px; right: 24px; font-size: 15px; font-weight: 700; color: #100c5c; letter-spacing: 0.02em; z-index: 40; }
   .dti-logo span { display: block; font-size: 6px; font-weight: 400; letter-spacing: 0.15em; color: #6f6d9a; text-align: right; }
 
@@ -156,6 +158,32 @@
   .mobile-block-icon { width: 40px; height: 40px; border-radius: 50%; background: #f5c4b3; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; font-size: 18px; }
   .mobile-block-title { font-size: 14px; font-weight: 700; color: #100c5c; margin: 0 0 8px; }
   .mobile-block-body { font-size: 12px; color: #4a4870; line-height: 1.6; margin: 0; }
+  /* Phones: fill the screen, keep text readable, keep choices clear of the dialogue box */
+  @media (max-width: 640px) {
+    #pageWrap { justify-content: flex-start; padding: calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); min-height: 100dvh; }
+    #progressOuter { max-width: none; margin-bottom: 8px; }
+    .status-indicator { display: none; }
+    #frame { aspect-ratio: auto; height: calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 520px; border-radius: 12px; }
+    .version-tag { margin-top: 6px; }
+    .dti-logo { top: 12px; right: 14px; }
+    .textbox { padding: 14px 16px calc(14px + env(safe-area-inset-bottom) * 0); }
+    .name-tag { font-size: 12px; padding: 3px 12px; }
+    .dialogue-text { font-size: 16px; line-height: 1.5; max-height: 150px; overflow-y: auto; }
+    .choice-stack, .rank-stack, .doc-card-wrap { left: 12px; right: 12px; top: 12px; bottom: 210px; }
+    .rank-hint { left: 12px; right: 12px; bottom: 214px; }
+    .choice-bar { font-size: 14px; padding: 12px 14px; }
+    .rank-bar { font-size: 14px; padding: 12px; touch-action: none; }
+    .doc-body { font-size: 14px; }
+    .orgchart-row { gap: 16px; }
+    .orgchart-circle { width: 60px; height: 60px; }
+    .orgchart-circle.you { width: 72px; height: 72px; }
+    .orgchart-name { font-size: 14px; }
+    .call-coin, .call-ring { width: 150px; height: 150px; }
+    .cam-frame { width: 70%; }
+    .review-card, .name-confirm-card { padding: 20px 18px; }
+    .review-textarea { min-height: 200px; }
+    .beat-label { top: 12px; left: 12px; }
+  }
 </style>
 </head>
 <body>
@@ -1274,6 +1302,30 @@ function renderInputStage(node, wrap, speakerName, lastParaText, idx) {
           renumberRanking();
           markTouched();
         });
+        bar.addEventListener("touchstart", function() {
+          dragged = bar;
+          bar.classList.add("dragging");
+        }, { passive: true });
+        bar.addEventListener("touchmove", function(e) {
+          if (dragged !== bar) return;
+          e.preventDefault();
+          var t = e.touches[0];
+          var over = document.elementFromPoint(t.clientX, t.clientY);
+          over = over && over.closest ? over.closest(".rank-bar") : null;
+          if (!over || over === bar || over.parentNode !== rstack) return;
+          var rect = over.getBoundingClientRect();
+          if (t.clientY < rect.top + rect.height / 2) { rstack.insertBefore(bar, over); }
+          else { rstack.insertBefore(bar, over.nextSibling); }
+        }, { passive: false });
+        bar.addEventListener("touchend", function() {
+          if (dragged !== bar) return;
+          dragged = null;
+          bar.classList.remove("dragging");
+          bar.classList.remove("unplaced");
+          bar.classList.add("placed");
+          renumberRanking();
+          markTouched();
+        });
         bar.addEventListener("dragover", function(e) {
           e.preventDefault();
           if (bar === dragged) return;
@@ -1525,10 +1577,6 @@ function isMobileDevice() {
 }
 
 (function start() {
-  if (isMobileDevice()) {
-    showMobileBlock();
-    return;
-  }
   var saved = loadProgress();
   if (saved && typeof saved.queueIndex === "number" && saved.queueIndex >= 0 && saved.queueIndex < FLOW_DATA.length) {
     showResumePrompt(saved);

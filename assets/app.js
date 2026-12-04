@@ -7,6 +7,8 @@
   // it is imported once on the admin laptop as a non-extractable key that scripts cannot read back.
   var ISSUER_PUBLIC_KEY = { kty: 'EC', crv: 'P-256', x: 'lA3HUF-eey0x6HTBdX9oC_fz59uVyLU-NHWNlm610M8', y: '4HN4u0FnDTKYHWvvjh5cGOmkR9sEFeasxkuC5-ZHMPc' };
   var ISSUER = 'Blackfield Partners';
+  // Server functions (their Supabase web addresses).
+  var FN = { issue: 'smooth-handler', notify: 'notify' };
 
   // SHA-256 of the passcodes. This screen only keeps casual visitors out.
   // Real protection is server-side: database rules, a guest code checked by the server, and admin login with 2FA.
@@ -248,9 +250,12 @@
     if (!db) return { saved: 'local' };
     var code = sessionStorage.getItem(KEYS.code);
     if (!code) return { saved: 'local', reason: 'no guest code in this tab' };
-    var res = await db.from('results').insert({ id: r.id, test: r.test, name: r.name, org: r.org || null, department: r.dept || null,
+    var res = await db.from('results').insert({ id: r.id, test: r.test, name: r.name, org: r.org || null, department: r.dept || null, email: r.email || null,
       answers: r.answers, dims: r.dims, flags: r.flags, access_code: code });
-    return res.error ? { saved: 'local', reason: res.error.message } : { saved: 'database' };
+    if (res.error) return { saved: 'local', reason: res.error.message };
+    // Receipt to the taker and a notice to admins; never blocks the result screen.
+    db.functions.invoke(FN.notify, { body: { kind: 'result', result_id: r.id } }).catch(function () {});
+    return { saved: 'database' };
   }
   function deleteResultLocal(id) { save(KEYS.results, results().filter(function (r) { return r.id !== id; })); }
   function badges() { return load(KEYS.badges, []); }
@@ -259,7 +264,7 @@
 
   window.BFP = {
     $: $, esc: esc, uid: uid, fmtDate: fmtDate, today: today, toast: toast, copy: copy, ROOT: ROOT, ISSUER: ISSUER, db: db,
-    gate: gate, getSigner: getSigner, setSignerKey: setSignerKey, removeSignerKey: removeSignerKey, signBadge: signBadge,
+    gate: gate, FN: FN, getSigner: getSigner, setSignerKey: setSignerKey, removeSignerKey: removeSignerKey, signBadge: signBadge,
     verifyToken: verifyToken, badgeStatus: badgeStatus, verifyUrl: verifyUrl, linkedInUrl: linkedInUrl,
     haptic: haptic, badgeSVG: badgeSVG, downloadBadgePNG: downloadBadgePNG, qrInto: qrInto,
     results: results, getResult: getResult, saveResult: saveResult, deleteResultLocal: deleteResultLocal,
