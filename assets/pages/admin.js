@@ -105,6 +105,8 @@
 
   // ---------- Signing key ----------
   async function keyStatus() {
+    // With the database, badges are signed on the server; no key on this laptop.
+    if (db) { $('#keySec').classList.add('hide'); $('#issueBtn').disabled = false; $('#issueNote').textContent = ''; return; }
     var el = $('#keyStatus'), has = await BFP.getSigner();
     if (has) {
       el.innerHTML = '<p><span class="status ok">✓ Signing key loaded on this laptop, locked so it cannot be read back</span></p>' +
@@ -330,17 +332,25 @@
       e.preventDefault();
       var title = $('#bt').value === '__custom' ? $('#bc').value.trim() : $('#bt').value;
       if (!title) { $('#bc').focus(); return; }
-      var payload = { v: 1, id: BFP.uid('BFP'), n: $('#bn').value.trim(), b: title, d: $('#bd').value, i: BFP.ISSUER };
-      var x = $('#bx').value.trim(); if (x) payload.x = x;
       var btn = $('#issueBtn'); btn.disabled = true;
       try {
-        var token = await BFP.signBadge(payload);
-        var b = { id: payload.id, token: token, payload: payload, email: $('#be').value.trim(), revoked: false };
+        var b;
         if (db) {
-          // The badge only counts once it is in the register; otherwise verification would reject it.
-          var r = await db.from('badges').insert({ id: b.id, token: token, payload: payload, email: b.email || null, result_id: $('#br').value || null });
-          if (r.error) throw new Error('Could not save the badge to the register: ' + r.error.message);
-        } else { BFP.saveBadgeLocal(b); }
+          // Signed and saved to the register on the server, so the key never leaves it.
+          var r = await db.functions.invoke('smooth-handler', { body: { name: $('#bn').value.trim(), title: title, date: $('#bd').value,
+            details: $('#bx').value.trim(), email: $('#be').value.trim(), result_id: $('#br').value || '' } });
+          if (r.error) {
+            var msg = r.error.message;
+            try { var j = await r.error.context.json(); if (j && j.error) msg = j.error; } catch (_) {}
+            throw new Error(msg);
+          }
+          b = { id: r.data.payload.id, token: r.data.token, payload: r.data.payload, email: $('#be').value.trim(), revoked: false };
+        } else {
+          var payload = { v: 1, id: BFP.uid('BFP'), n: $('#bn').value.trim(), b: title, d: $('#bd').value, i: BFP.ISSUER };
+          var x = $('#bx').value.trim(); if (x) payload.x = x;
+          b = { id: payload.id, token: await BFP.signBadge(payload), payload: payload, email: $('#be').value.trim(), revoked: false };
+          BFP.saveBadgeLocal(b);
+        }
         showShare(b);
         this.reset(); $('#bd').value = BFP.today(); $('#customWrap').classList.add('hide'); loadData();
       } catch (err) { alert(err.message); }
