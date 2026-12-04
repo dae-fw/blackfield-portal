@@ -17,7 +17,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Top bar */
 .bar { position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: .5px solid var(--rule); display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px var(--g); }
-.brand { font: 400 20px var(--serif); text-decoration: none; white-space: nowrap; }
+.brand { font: 400 20px var(--serif); text-decoration: none; white-space: nowrap; color: #8A2B1D; }
+.brand:hover { color: #141414; }
 .bar nav { display: flex; gap: 20px; font-size: 13px; }
 .bar nav a { text-decoration: none; border-bottom: .5px solid transparent; white-space: nowrap; }
 .bar nav a:hover, .bar nav a[aria-current] { border-color: currentColor; }
