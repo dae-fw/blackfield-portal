@@ -16,10 +16,27 @@
         '<p class="lede" style="margin-top:14px">Scan the QR code on a Blackfield Partners badge, upload a photo of it, or paste its link.</p></section>';
       return;
     }
-    out.innerHTML = '<section class="cr-card">' + KICK + '<br>' + LOADER + '</section>';
-    var res = await BFP.verifyToken(token);
+    // Staged "verifying" screen: the real checks run underneath, and each step ticks off in turn.
+    var STEPS = ['Reading the credential', 'Checking the issuer’s signature', 'Checking the issuer’s register'];
+    out.innerHTML = '<section class="cr-card vf">' + KICK +
+      '<h1 class="vf-h" style="font-size:clamp(30px,4.5vw,46px);margin-top:18px">Verifying credential</h1>' + LOADER +
+      '<ol class="vf-steps">' + STEPS.map(function (t) { return '<li><i aria-hidden="true"></i><span>' + t + '</span></li>'; }).join('') + '</ol></section>';
+    window.scrollTo(0, 0);
+    var items = out.querySelectorAll('.vf-steps li'), slow = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var wait = function (ms) { return new Promise(function (r) { setTimeout(r, slow ? ms : 0); }); };
+    var tick = async function (i, ok) { items[i].classList.remove('run'); items[i].classList.add(ok ? 'done' : 'bad'); BFP.haptic(ok ? 6 : [20, 40, 20]); await wait(120); };
+    items[0].classList.add('run');
+    var res = await Promise.all([BFP.verifyToken(token), wait(650)]).then(function (a) { return a[0]; });
+    await tick(0, true); items[1].classList.add('run'); await wait(600);
+    if (!res.ok) { await tick(1, false); await wait(350); }
+    else {
+      await tick(1, true); items[2].classList.add('run');
+      var stP = BFP.badgeStatus(res.payload.id);
+      var st0 = await Promise.all([stP, wait(700)]).then(function (a) { return a[0]; });
+      await tick(2, st0 !== 'revoked' && st0 !== 'unknown'); await wait(350);
+    }
     if (!res.ok) { fail('Not verified', 'Could not verify', 'This credential was not issued by Blackfield Partners, or it was changed after it was issued.'); return; }
-    var p = res.payload, status = await BFP.badgeStatus(p.id);
+    var p = res.payload, status = await stP;
     if (status === 'revoked') { fail('Credential revoked', 'Revoked by the issuer', 'Blackfield Partners issued this credential to ' + BFP.esc(p.n) + ', but it has been revoked and is no longer valid.'); return; }
     if (status === 'unknown') { fail('Not verified', 'Not in the issuer’s register', 'This credential is not in the Blackfield Partners register of issued credentials.'); return; }
     var url = BFP.verifyUrl(token);
