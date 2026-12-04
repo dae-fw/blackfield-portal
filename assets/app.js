@@ -250,10 +250,10 @@
     if (!db) return { saved: 'local' };
     var code = sessionStorage.getItem(KEYS.code);
     if (!code) return { saved: 'local', reason: 'no guest code in this tab' };
-    var res = await db.from('results').insert({ id: r.id, test: r.test, name: r.name, org: r.org || null, department: r.dept || null, email: r.email || null,
+    var res = await db.from('results').insert({ id: r.id, test: r.test, name: r.name, org: r.org || null, department: r.dept || null,
       answers: r.answers, dims: r.dims, flags: r.flags, access_code: code });
     if (res.error) return { saved: 'local', reason: res.error.message };
-    // Receipt to the taker and a notice to admins; never blocks the result screen.
+    // Notice to admins; never blocks the result screen.
     db.functions.invoke(FN.notify, { body: { kind: 'result', result_id: r.id } }).catch(function () {});
     return { saved: 'database' };
   }
