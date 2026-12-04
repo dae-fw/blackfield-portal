@@ -268,3 +268,12 @@ grant usage on schema public to supabase_auth_admin;
 alter table public.results add column if not exists email text check (email is null or (char_length(email) <= 120 and position('@' in email) > 1));
 alter table public.results add column if not exists emailed_at timestamptz;
 alter table public.badges  add column if not exists emailed_at timestamptz;
+
+-- The email function reads and marks badges and results, and looks up who issued a badge.
+-- Automatic API grants are off in this project, so the server role needs these explicitly.
+grant select, update on public.badges to service_role;
+grant select, update on public.results to service_role;
+grant select on public.admins to service_role;
+
+-- Admins can delete badges permanently (RLS already limits this to admins).
+grant delete on public.badges to authenticated;

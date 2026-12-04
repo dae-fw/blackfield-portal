@@ -4,7 +4,7 @@
   var KICK = '<span class="kick"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Credential verification</span>';
   var LOADER = '<div class="loader" role="status"><span></span><span></span><span></span><span></span><b class="sr">Checking</b></div>';
 
-  function fail(title, msg, detail) {
+  function fail(title, msg, detail) { document.getElementById('main').classList.remove('vc-wide');
     out.innerHTML = '<section class="cr-card">' + KICK + '<h1 style="font-size:clamp(34px,5vw,52px);margin-top:18px">' + title + '</h1>' +
       '<p style="margin-top:16px"><span class="status bad">✕ ' + BFP.esc(msg) + '</span></p>' +
       (detail ? '<p class="lede" style="margin-top:16px">' + detail + '</p>' : '') + '</section>';
@@ -41,22 +41,31 @@
     if (status === 'unknown') { fail('Not verified', 'Not in the issuer’s register', 'This credential is not in the Blackfield Partners register of issued credentials.'); return; }
     var url = BFP.verifyUrl(token);
     document.title = p.b + ' · ' + p.n + ' | Verified';
+    var tile = function (label, value, cls) { return '<div class="vc-tile' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + value + '</b></div>'; };
     out.innerHTML =
-      '<section class="cr-card">' + KICK +
-      '<div class="badge-wrap" style="margin-top:22px;gap:32px"><div>' + BFP.badgeSVG(p) + '</div><div>' +
-      '<span class="status ok">✓ Verified credential</span>' +
-      '<h1 style="font-size:clamp(28px,3.4vw,42px);margin-top:16px">' + BFP.esc(p.b) + '</h1>' +
-      '<dl class="kv"><dt>Issued to</dt><dd>' + BFP.esc(p.n) + '</dd>' +
-      '<dt>Issued by</dt><dd>' + BFP.esc(p.i || BFP.ISSUER) + '</dd>' +
-      '<dt>Issue date</dt><dd>' + BFP.fmtDate(p.d, true) + '</dd>' +
-      '<dt>Credential ID</dt><dd>' + BFP.esc(p.id) + '</dd>' +
-      (p.x ? '<dt>Details</dt><dd>' + BFP.esc(p.x) + '</dd>' : '') +
-      '<dt>Status</dt><dd>' + (status === 'active' ? 'Active, checked against the issuer’s register' : 'Signature valid') + '</dd></dl>' +
-      '<div class="btns no-print">' +
-        '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener noreferrer">Add to LinkedIn ↗</a>' +
-        '<button class="btn ghost" id="dl" type="button">Download image</button>' +
-        '<button class="btn ghost" id="cp" type="button">Copy link</button></div>' +
-      '</div></div></section>';
+      '<section class="cr-card vc">' + KICK +
+      '<div class="vc-hero">' +
+        '<div class="vc-badge">' + BFP.badgeSVG(p) + '</div>' +
+        '<div class="vc-head"><span class="status ok">✓ Verified credential</span>' +
+        '<h1 class="vc-title">' + BFP.esc(p.b) + '</h1>' +
+        '<p class="vc-sub">Issued to <b>' + BFP.esc(p.n) + '</b> by ' + BFP.esc(p.i || BFP.ISSUER) + '</p>' +
+        '<div class="btns no-print">' +
+          '<a class="btn" href="' + BFP.esc(BFP.linkedInUrl(p, url)) + '" target="_blank" rel="noopener noreferrer">Add to LinkedIn ↗</a>' +
+          '<button class="btn ghost" id="dl" type="button">Download image</button>' +
+          '<button class="btn ghost" id="cp" type="button">Copy link</button></div>' +
+        '</div></div>' +
+      '<div class="vc-grid">' +
+        tile('Issue date', BFP.fmtDate(p.d, true)) +
+        tile('Credential ID', BFP.esc(p.id)) +
+        tile('Status', status === 'active' ? '● Active' : 'Signature valid', 'ok') +
+        (p.x ? tile('Details', BFP.esc(p.x), 'wide') : '') +
+      '</div>' +
+      '<div class="vc-qr"><div class="vc-qr-code" id="vcqr"></div><div><b>Scan to verify</b>' +
+        '<p>Anyone can scan this code to open this page and check the credential themselves.</p></div></div>' +
+      '<p class="vc-foot">' + (status === 'active' ? 'Signature checked and confirmed against the Blackfield Partners register of issued credentials.' : 'The issuer’s signature is valid.') + '</p>' +
+      '</section>';
+    BFP.qrInto(BFP.$('#vcqr'), url);
+    document.getElementById('main').classList.add('vc-wide');
     BFP.$('#dl').addEventListener('click', function () { BFP.downloadBadgePNG(p); });
     BFP.$('#cp').addEventListener('click', function () { BFP.copy(url); });
   }

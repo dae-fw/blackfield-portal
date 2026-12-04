@@ -209,6 +209,7 @@
           (db && b.email && !b.revoked && !b.emailedAt ? '<button class="btn ghost small" type="button" data-mail="' + esc(b.id) + '">Email badge</button>' : '') +
           (db && !b.revoked ? '<button class="btn ghost small" type="button" data-revoke="' + esc(b.id) + '">Revoke</button>' : '') +
           (db && b.revoked ? '<button class="btn ghost small" type="button" data-restore="' + esc(b.id) + '">Restore</button>' : '') +
+          '<button class="btn ghost small" type="button" data-delbadge="' + esc(b.id) + '" aria-label="Delete badge for ' + esc(b.payload.n) + '">Delete</button>' +
           '</div></td></tr>';
       }).join('') + '</tbody></table>' +
       (db ? '' : '<p class="note">Local mode: revoking needs the database connection.</p>');
@@ -220,6 +221,15 @@
         var b = state.badges.find(function (x) { return x.id === btn.dataset.mail; });
         btn.disabled = true;
         if (await emailBadge(b.id, b.email)) loadData(); else btn.disabled = false;
+      });
+    });
+    el.querySelectorAll('[data-delbadge]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var b = state.badges.find(function (x) { return x.id === btn.dataset.delbadge; });
+        if (!confirm('Delete the badge for ' + b.payload.n + ' (' + b.id + ') permanently?\n\nIt is removed from the register, and its link and QR code will no longer verify. This cannot be undone. To stop it verifying but keep a record, use Revoke instead.')) return;
+        if (db) { var r = await db.from('badges').delete().eq('id', b.id); if (r.error) { alert('Could not delete: ' + r.error.message); return; } }
+        else { BFP.deleteBadgeLocal(b.id); }
+        BFP.toast('Badge deleted'); loadData();
       });
     });
     el.querySelectorAll('[data-revoke]').forEach(function (btn) {
