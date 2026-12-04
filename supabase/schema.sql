@@ -32,6 +32,7 @@ create table if not exists public.results (
   test text not null check (test in ('police', 'teacher')),
   name text not null check (char_length(name) between 1 and 60),
   org text check (char_length(org) <= 80),
+  department text check (char_length(department) <= 80),
   answers jsonb not null check (jsonb_typeof(answers) = 'array' and jsonb_array_length(answers) <= 50),
   dims jsonb not null check (jsonb_typeof(dims) = 'object'),
   flags jsonb not null default '[]'::jsonb check (jsonb_typeof(flags) = 'array'),
@@ -128,6 +129,9 @@ revoke all on function public.valid_code_hash(text) from public;
 grant execute on function public.valid_code_hash(text) to anon, authenticated;
 revoke all on function public.is_admin() from public, anon;
 grant execute on function public.is_admin() to authenticated;
+
+-- Added later: department on results (safe to run again).
+alter table public.results add column if not exists department text check (char_length(department) <= 80);
 
 -- ===== One-time setup, run these lines separately after the above =====
 -- 1. Create your admin login: Authentication > Users > Add user (email + strong password, auto-confirm).

@@ -8,7 +8,7 @@
     if (!BFP.db) return null;
     var q = await BFP.db.from('results').select('*').eq('id', id).maybeSingle();
     if (q.error || !q.data) return null;
-    var d = q.data; return { id: d.id, test: d.test, name: d.name, org: d.org, date: d.created_at, answers: d.answers, dims: d.dims, flags: d.flags };
+    var d = q.data; return { id: d.id, test: d.test, name: d.name, org: d.org, dept: d.department, date: d.created_at, answers: d.answers, dims: d.dims, flags: d.flags };
   }
 
   async function render() {
@@ -47,6 +47,7 @@
         '<div class="meta">' +
           '<div><span class="label">Name</span><span>' + BFP.esc(r.name) + '</span></div>' +
           (r.org ? '<div><span class="label">Organization</span><span>' + BFP.esc(r.org) + '</span></div>' : '') +
+          (r.dept ? '<div><span class="label">Department</span><span>' + BFP.esc(r.dept) + '</span></div>' : '') +
           '<div><span class="label">Date</span><span>' + BFP.fmtDate(r.date, true) + '</span></div>' +
           '<div><span class="label">Report ID</span><span>' + BFP.esc(r.id) + '</span></div></div>' +
         '<section class="section"><span class="label">Behavioral profile</span>' + dims + '</section>' +

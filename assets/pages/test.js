@@ -3,7 +3,7 @@
   var key = new URLSearchParams(location.search).get('t');
   var T = Object.prototype.hasOwnProperty.call(window.BFP_TESTS, key) ? window.BFP_TESTS[key] : null;
   var esc = BFP.esc, police = T && T.key === 'police';
-  var answers = [], person = { name: '', org: '' };
+  var answers = [], person = { name: '', org: '', dept: '' };
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, reduce ? 0 : ms); }); };
 
@@ -75,7 +75,7 @@
 
   async function save() {
     var s = score();
-    var r = { id: BFP.uid('R'), test: T.key, name: person.name, org: person.org, date: new Date().toISOString(),
+    var r = { id: BFP.uid('R'), test: T.key, name: person.name, org: person.org, dept: person.dept, date: new Date().toISOString(),
               answers: answers, dims: s.dims, flags: s.flags };
     var saved = await BFP.saveResult(r);
     return { r: r, saved: saved };
@@ -85,12 +85,13 @@
     return '<form id="who" autocomplete="off">' +
       '<div class="field"><label for="nm">Your name</label><input id="nm" type="text" required maxlength="60"></div>' +
       '<div class="field"><label for="og">Organization (optional)</label><input id="og" type="text" maxlength="80"></div>' +
+      '<div class="field"><label for="dp">Department (optional)</label><input id="dp" type="text" maxlength="80"></div>' +
       '<button class="btn" type="submit">' + btnLabel + '</button></form>' +
       '<p class="note" style="margin-top:18px">Sample items for demonstration. Not a validated assessment.</p>';
   }
   function onStart(next) {
     BFP.$('#who').addEventListener('submit', function (e) {
-      e.preventDefault(); person.name = BFP.$('#nm').value.trim(); person.org = BFP.$('#og').value.trim(); next();
+      e.preventDefault(); person.name = BFP.$('#nm').value.trim(); person.org = BFP.$('#og').value.trim(); person.dept = BFP.$('#dp').value.trim(); next();
     });
     BFP.$('#nm').focus();
   }

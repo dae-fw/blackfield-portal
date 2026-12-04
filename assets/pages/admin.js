@@ -101,10 +101,10 @@
   // ---------- Data ----------
   async function loadData() {
     if (db) {
-      var r = await db.from('results').select('id,test,name,org,dims,flags,created_at').order('created_at', { ascending: false }).limit(500);
+      var r = await db.from('results').select('id,test,name,org,department,dims,flags,created_at').order('created_at', { ascending: false }).limit(500);
       var b = await db.from('badges').select('*').order('issued_at', { ascending: false }).limit(500);
       if (r.error || b.error) { BFP.toast('Could not load data from the server'); }
-      state.results = (r.data || []).map(function (d) { return { id: d.id, test: d.test, name: d.name, org: d.org, date: d.created_at, dims: d.dims, flags: d.flags }; });
+      state.results = (r.data || []).map(function (d) { return { id: d.id, test: d.test, name: d.name, org: d.org, dept: d.department, date: d.created_at, dims: d.dims, flags: d.flags }; });
       state.badges = (b.data || []).map(function (d) { return { id: d.id, token: d.token, payload: d.payload, email: d.email, revoked: !!d.revoked_at, revokedAt: d.revoked_at }; });
     } else {
       state.results = BFP.results();
@@ -145,7 +145,7 @@
     el.innerHTML = '<table><thead><tr><th>Name</th><th>Test</th><th>Date</th><th>Flags</th><th></th></tr></thead><tbody>' +
       rs.map(function (r) {
         var T = window.BFP_TESTS[r.test];
-        return '<tr><td>' + esc(r.name) + (r.org ? '<div class="small muted">' + esc(r.org) + '</div>' : '') + '</td><td>' + esc(T ? T.short : r.test) + '</td>' +
+        return '<tr><td>' + esc(r.name) + ((r.org || r.dept) ? '<div class="small muted">' + esc([r.org, r.dept].filter(Boolean).join(' · ')) + '</div>' : '') + '</td><td>' + esc(T ? T.short : r.test) + '</td>' +
           '<td>' + BFP.fmtDate(r.date) + '</td><td>' + ((r.flags || []).length || '–') + '</td>' +
           '<td><div class="btns"><a class="btn ghost small" href="../report/?id=' + encodeURIComponent(r.id) + '">Report</a>' +
           '<button class="btn ghost small" type="button" data-issue="' + esc(r.id) + '">Issue badge</button>' +
