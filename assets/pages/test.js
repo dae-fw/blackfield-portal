@@ -42,12 +42,12 @@
     wrap.addEventListener('click', function (e) {
       var b = e.target.closest('.tt-opt'); if (!b || done) return;
       var o = +b.dataset.o;
-      if (pick.m == null) { pick.m = o; refresh(); var next = wrap.querySelector('.tt-opt:not([disabled])'); if (next) next.focus({ preventScroll: true }); return; }
+      if (pick.m == null) { pick.m = o; BFP.haptic(8); refresh(); var next = wrap.querySelector('.tt-opt:not([disabled])'); if (next) next.focus({ preventScroll: true }); return; }
       if (o === pick.m) return;
-      pick.l = o; done = true; refresh();
+      pick.l = o; done = true; BFP.haptic([8, 30, 10]); wrap.classList.add('is-done'); refresh();
       setTimeout(function () { onDone({ m: pick.m, l: pick.l }); }, reduce ? 0 : 550);
     });
-    undo.addEventListener('click', function () { pick.m = null; refresh(); wrap.querySelector('.tt-opt').focus({ preventScroll: true }); });
+    undo.addEventListener('click', function () { pick.m = null; BFP.haptic(5); refresh(); wrap.querySelector('.tt-opt').focus({ preventScroll: true }); });
     refresh();
     return wrap;
   }

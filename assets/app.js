@@ -59,41 +59,80 @@
     return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
 
-  // Passcode screen. kind is 'guest' or 'admin'. The guest code is kept for this tab only,
-  // because the server checks it again when a result is submitted.
+  // Small haptic tick on phones that support it (Android). Silent elsewhere.
+  function haptic(p) { try { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(p || 8); } catch (e) {} }
+
+  // Access screen. Guests get a 6-digit PIN keypad; admin keeps a passcode field.
+  // The guest PIN is kept for this tab only, because the server checks it again when a result is submitted.
   function gate(kind) {
     return new Promise(function (resolve) {
       var ok = sessionStorage.getItem(KEYS.unlock + kind) === '1' || (kind === 'guest' && sessionStorage.getItem(KEYS.unlock + 'admin') === '1');
       if (ok) { resolve(); return; }
       var g = document.createElement('div'); g.className = 'gate';
-      g.innerHTML = '<form autocomplete="off"><span class="label">Blackfield Partners</span>' +
-        '<h1>' + (kind === 'admin' ? 'Admin' : 'Private demo') + '</h1>' +
-        '<div class="field"><label for="pc">Passcode</label><input id="pc" type="password" required autocomplete="off"></div>' +
-        '<button class="btn" type="submit">Enter</button><p class="err" role="alert"></p></form>';
-      document.body.appendChild(g);
-      var f = $('form', g), input = $('#pc', g), err = $('.err', g), tries = 0;
-      input.focus();
-      f.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        var v = input.value.trim(), h = await sha256Hex(v);
-        var isAdmin = h === PASS_HASH.admin, isGuest = false;
-        if (kind === 'guest' && !isAdmin) {
-          if (db) {
-            // Guest codes live in the database, so they can be created and switched off from admin.
-            try { var r = await db.rpc('valid_code_hash', { h: h }); isGuest = !r.error && r.data === true; } catch (x) { isGuest = false; }
-          } else { isGuest = h === PASS_HASH.guest; }
-        }
-        if (isGuest || isAdmin) {
-          sessionStorage.setItem(KEYS.unlock + kind, '1');
-          if (isAdmin) sessionStorage.setItem(KEYS.unlock + 'admin', '1');
-          if (isGuest) sessionStorage.setItem(KEYS.code, v);
-          g.remove(); resolve();
-        } else {
-          tries++; err.textContent = 'That passcode did not work.'; input.value = '';
-          if (tries >= 5) { f.querySelector('button').disabled = true; err.textContent = 'Too many attempts. Wait 30 seconds.';
-            setTimeout(function () { f.querySelector('button').disabled = false; tries = 0; err.textContent = ''; }, 30000); }
-        }
-      });
+      document.body.appendChild(g); document.documentElement.classList.add('gated');
+      function open(code, isAdmin) {
+        sessionStorage.setItem(KEYS.unlock + kind, '1');
+        if (isAdmin) sessionStorage.setItem(KEYS.unlock + 'admin', '1'); else sessionStorage.setItem(KEYS.code, code);
+        g.classList.add('gate-out'); document.documentElement.classList.remove('gated');
+        setTimeout(function () { g.remove(); }, 520); resolve();
+      }
+      if (kind === 'admin') {
+        g.innerHTML = '<form autocomplete="off" class="gate-in"><span class="label">Blackfield Partners</span><h1>Admin</h1>' +
+          '<div class="field"><label for="pc">Passcode</label><input id="pc" type="password" required autocomplete="off"></div>' +
+          '<button class="btn" type="submit">Enter</button><p class="err" role="alert"></p></form>';
+        var f = $('form', g), input = $('#pc', g), err = $('.err', g);
+        input.focus();
+        f.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          if (await sha256Hex(input.value.trim()) === PASS_HASH.admin) { open('', true); return; }
+          err.textContent = 'That passcode did not work.'; input.value = ''; f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+        });
+        return;
+      }
+      var LEN = 6, pin = '', busy = false, tries = 0, lockedUntil = 0;
+      g.innerHTML = '<div class="pin gate-in" role="group" aria-labelledby="pinH">' +
+        '<span class="label">Blackfield Partners</span><h1 id="pinH">Private demo</h1>' +
+        '<p class="pin-sub">Enter your 6-digit PIN</p>' +
+        '<div class="pin-dots" aria-hidden="true">' + new Array(LEN + 1).join('<i></i>') + '</div>' +
+        '<p class="sr" aria-live="polite" id="pinLive"></p>' +
+        '<div class="pin-pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<button type="button" data-k="' + n + '">' + n + '</button>'; }).join('') +
+        '<span></span><button type="button" data-k="0">0</button><button type="button" data-k="del" aria-label="Delete" class="pin-del">' +
+        '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.5 9.5l5 5m0-5l-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>' +
+        '<p class="err" role="alert"></p></div>';
+      var box = $('.pin', g), dots = Array.from(g.querySelectorAll('.pin-dots i')), err = $('.err', g), live = $('#pinLive', g);
+      function paint() {
+        dots.forEach(function (d, i) { d.classList.toggle('on', i < pin.length); });
+        live.textContent = pin.length + ' of ' + LEN + ' digits entered';
+      }
+      async function check() {
+        busy = true; box.classList.add('checking'); var h = await sha256Hex(pin), good = false;
+        if (db) { try { var r = await db.rpc('valid_code_hash', { h: h }); good = !r.error && r.data === true; } catch (x) { good = false; } }
+        else good = h === PASS_HASH.guest;
+        box.classList.remove('checking');
+        if (good) { box.classList.add('ok'); haptic([10, 40, 14]); setTimeout(function () { open(pin, false); }, 380); return; }
+        tries++; haptic([28, 50, 28]); err.textContent = 'That PIN did not work.';
+        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+        setTimeout(function () { pin = ''; paint(); busy = false; }, 420);
+        if (tries >= 5) { lockedUntil = Date.now() + 30000; err.textContent = 'Too many attempts. Wait 30 seconds.';
+          setTimeout(function () { tries = 0; err.textContent = ''; }, 30000); }
+      }
+      function press(k) {
+        if (busy || Date.now() < lockedUntil) return;
+        if (k === 'del') { if (pin) { pin = pin.slice(0, -1); haptic(5); paint(); } return; }
+        if (pin.length >= LEN) return;
+        pin += k; haptic(8); if (pin.length === 1) err.textContent = ''; paint();
+        if (pin.length === LEN) setTimeout(check, 140);
+      }
+      g.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) press(b.dataset.k); });
+      function onKey(e) {
+        if (!document.body.contains(g)) { removeEventListener('keydown', onKey); return; }
+        if (/^[0-9]$/.test(e.key)) { press(e.key); flash(e.key); }
+        else if (e.key === 'Backspace') { press('del'); flash('del'); }
+      }
+      function flash(k) { var b = g.querySelector('[data-k="' + k + '"]'); if (!b) return; b.classList.add('down'); setTimeout(function () { b.classList.remove('down'); }, 120); }
+      addEventListener('keydown', onKey);
+      addEventListener('paste', function (e) { if (!document.body.contains(g)) return; var t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, LEN); t.split('').forEach(press); });
+      paint();
     });
   }
 
@@ -221,7 +260,7 @@
     $: $, esc: esc, uid: uid, fmtDate: fmtDate, today: today, toast: toast, copy: copy, ROOT: ROOT, ISSUER: ISSUER, db: db,
     gate: gate, getSigner: getSigner, setSignerKey: setSignerKey, removeSignerKey: removeSignerKey, signBadge: signBadge,
     verifyToken: verifyToken, badgeStatus: badgeStatus, verifyUrl: verifyUrl, linkedInUrl: linkedInUrl,
-    badgeSVG: badgeSVG, downloadBadgePNG: downloadBadgePNG, qrInto: qrInto,
+    haptic: haptic, badgeSVG: badgeSVG, downloadBadgePNG: downloadBadgePNG, qrInto: qrInto,
     results: results, getResult: getResult, saveResult: saveResult, deleteResultLocal: deleteResultLocal,
     badges: badges, saveBadgeLocal: saveBadgeLocal, deleteBadgeLocal: deleteBadgeLocal,
     clearLocal: function () { save(KEYS.results, []); save(KEYS.badges, []); }

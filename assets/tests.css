@@ -7,8 +7,18 @@
 .tt-ask { font-size: 16px; line-height: 1.4; }
 .tt-ask b { font-weight: 700; }
 .tt-opts { display: grid; gap: 10px; }
-.tt-opt { position: relative; display: grid; gap: 6px; width: 100%; text-align: left; cursor: pointer; padding: 16px 18px; border-radius: 14px; font: inherit; font-size: 15.5px; line-height: 1.5; transition: border-color .2s, background .2s, opacity .2s, transform .15s; }
-.tt-opt:active:not([disabled]) { transform: scale(.99); }
+.tt-opt { position: relative; display: grid; gap: 6px; width: 100%; text-align: left; cursor: pointer; padding: 16px 18px; border-radius: 14px; font: inherit; font-size: 15.5px; line-height: 1.5; transition: border-color .2s, background .25s, opacity .3s, transform .55s var(--spring), box-shadow .35s; }
+.tt-opt:hover:not([disabled]) { transform: translateY(-2px); }
+.tt-opt:active:not([disabled]) { transform: scale(.97); transition-duration: .2s, .25s, .3s, .08s, .35s; }
+.tt-opts .tt-opt.is-most, .tt-opts .tt-opt.is-least { animation: pick-pop .6s var(--spring); }
+@keyframes pick-pop { 0% { transform: scale(.96); } 100% { transform: scale(1); } }
+.tt-tag:not(:empty) { animation: tag-in .5s var(--spring) both; }
+@keyframes tag-in { from { opacity: 0; transform: translateY(4px) scale(.9); } }
+.tt-opts .tt-opt { animation: rise .6s var(--spring-soft) backwards; }
+.tt-opts .tt-opt:nth-child(2) { animation-delay: .05s; } .tt-opts .tt-opt:nth-child(3) { animation-delay: .1s; } .tt-opts .tt-opt:nth-child(4) { animation-delay: .15s; }
+.tt-step { transition: transform .5s var(--spring); }
+.stage-2 .tt-step { animation: pop .55s var(--spring); }
+.tt.is-done .tt-opt:not(.is-most):not(.is-least) { opacity: .35; transform: scale(.985); }
 .tt-opt[disabled] { cursor: default; }
 .tt-tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .tt-tag:empty { display: none; }
