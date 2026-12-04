@@ -116,113 +116,258 @@
   function dimName(D, k) { return k === 'overall' ? 'Overall' : D.T.test.dims[k].name; }
 
   // ---------- State ----------
-  var state = { track: 'police', dim: 'overall', region: 'NCR' };
+  var state = { track: 'police', dim: 'overall', region: 'NCR', sort: { key: null, dir: -1 } };
   var main = $('#main'), tip = $('#tip');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var D, R, dims;
 
-  function tipOn(el, html) {
-    el.addEventListener('mouseenter', function () { tip.innerHTML = html(); tip.hidden = false; });
-    el.addEventListener('mousemove', function (e) {
-      var x = e.clientX + 14, y = e.clientY + 14, w = tip.offsetWidth, h = tip.offsetHeight;
-      if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
-      tip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-    });
-    el.addEventListener('mouseleave', function () { tip.hidden = true; });
+  // ---------- Little helpers ----------
+  function val(x, k) { k = k || state.dim; return k === 'overall' ? x.overall : x.dims[k]; }
+  function natVal(k) { return k === 'overall' ? D.natOverall : D.nat[k]; }
+  function rowOf(k) { return D.rows.find(function (x) { return x.reg.k === k; }); }
+  function sign(v) { return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1); }
+  function ease(t) { return 1 - Math.pow(1 - t, 3); }
+  // Count a number up or down to its new value
+  function tween(el, to, opts) {
+    opts = opts || {}; var dec = opts.dec == null ? 1 : opts.dec, suf = opts.suf || '', from = parseFloat((el.textContent || '0').replace(/[^0-9.\-]/g, '')) || 0;
+    var show = function (v) { el.textContent = (opts.comma ? Math.round(v).toLocaleString('en-US') : v.toFixed(dec)) + suf; };
+    if (reduce || from === to) { show(to); return; }
+    var t0 = performance.now(), dur = opts.dur || 650;
+    cancelAnimationFrame(el._raf);
+    (function step(now) { var t = Math.min(1, (now - t0) / dur); show(from + (to - from) * ease(t)); if (t < 1) el._raf = requestAnimationFrame(step); })(t0);
   }
+  function mapRange() { var mv = D.rows.map(function (x) { return val(x); }); return [Math.floor(Math.min.apply(null, mv)), Math.ceil(Math.max.apply(null, mv))]; }
+  function colorOf(v, RR) { var b = bin(v, RR[0], RR[1]); return { bg: STEPS[b], fg: b >= 3 ? '#fff' : '#1D1C1A' }; }
 
+  // Tooltip that follows the pointer
+  function showTip(e, html) { tip.innerHTML = html; tip.hidden = false; moveTip(e); }
+  function moveTip(e) {
+    var x = e.clientX + 16, y = e.clientY + 16, w = tip.offsetWidth, h = tip.offsetHeight;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 16; if (y + h > innerHeight - 8) y = e.clientY - h - 16;
+    tip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  }
+  function hideTip() { tip.hidden = true; }
+
+  // ---------- Layout for the chosen organization ----------
   function render() {
-    var D = DATA[state.track], R = range(D), dims = D.dims;
-    var val = function (x) { return state.dim === 'overall' ? x.overall : x.dims[state.dim]; };
-    var sorted = D.rows.slice().sort(function (a, b) { return val(b) - val(a); });
-    var mv = D.rows.map(val), MR = [Math.floor(Math.min.apply(null, mv)), Math.ceil(Math.max.apply(null, mv))];
-    var sel = D.rows.find(function (x) { return x.reg.k === state.region; }) || D.rows[0];
-    var maxC = 6, maxR = 6;
-
-    var natDims = dims.slice().sort(function (a, b) { return D.nat[b] - D.nat[a]; });
-
+    D = DATA[state.track]; R = range(D); dims = D.dims;
+    if (!rowOf(state.region)) state.region = 'NCR';
+    var measures = ['overall'].concat(dims);
     main.innerHTML =
       '<div class="sim">Simulated data for demonstration. Not actual PNP, DepEd, or MBHTE results.</div>' +
       '<header class="snap-head">' +
         '<div><span class="kick"><span class="dotrow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>National snapshot · July to November 2026</span>' +
         '<h1>' + fmt(TOTAL) + ' assessments across 18 regions.</h1></div>' +
-        '<button class="btn" id="pdf" type="button">Download PDF summary</button>' +
+        '<button class="btn" id="pdf" type="button"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF summary</button>' +
       '</header>' +
 
-      '<div class="seg" role="tablist" aria-label="Organization">' +
-        ['police', 'teacher'].map(function (t) { var X = DATA[t]; return '<button role="tab" type="button" data-track="' + t + '" aria-selected="' + (state.track === t) + '">' + X.T.org + '<span>' + fmt(X.N) + ' ' + X.T.people + '</span></button>'; }).join('') +
+      '<div class="toolbar" id="toolbar">' +
+        '<div class="seg" role="tablist" aria-label="Organization"><span class="seg-pill" aria-hidden="true"></span>' +
+          ['police', 'teacher'].map(function (t) { var X = DATA[t]; return '<button role="tab" type="button" data-track="' + t + '" aria-selected="' + (state.track === t) + '">' + X.T.org + '<span>' + fmt(X.N) + ' ' + X.T.people + '</span></button>'; }).join('') +
+        '</div>' +
+        '<div class="chips" role="group" aria-label="Measure">' + measures.map(function (k) { return '<button type="button" data-dim="' + k + '" aria-pressed="' + (state.dim === k) + '">' + esc(dimName(D, k)) + '</button>'; }).join('') + '</div>' +
+        '<label class="pick"><span class="sr">Region</span><select id="regSel">' + D.rows.map(function (x) { return '<option value="' + x.reg.k + '"' + (x.reg.k === state.region ? ' selected' : '') + '>' + esc(x.reg.name) + '</option>'; }).join('') + '</select></label>' +
       '</div>' +
 
       '<section class="kpis">' +
-        kpi(fmt(D.N), 'Test takers') + kpi(D.completion + '%', 'Completion rate') + kpi(n1(D.natOverall), 'National score, 0 to 100') +
-        kpi(D.flagPct + '%', 'Flagged for review', fmt(D.flagged) + ' ' + D.T.people) +
+        kpi('k-n', '0', 'Test takers') + kpi('k-c', '0', 'Completion rate') + kpi('k-s', '0', 'National score, 0 to 100') +
+        kpi('k-f', '0', 'Flagged for review', '<span id="k-fn">0</span> ' + D.T.people) +
       '</section>' +
 
       '<section class="grid2">' +
-        '<div class="panel"><div class="panel-h"><h2>By region</h2>' +
-          '<div class="chips" role="group" aria-label="Measure">' + ['overall'].concat(dims).map(function (k) { return '<button type="button" data-dim="' + k + '" aria-pressed="' + (state.dim === k) + '">' + esc(dimName(D, k)) + '</button>'; }).join('') + '</div></div>' +
-          '<div class="tiles" style="grid-template-columns:repeat(' + maxC + ',1fr);grid-template-rows:repeat(' + maxR + ',auto)">' +
-            D.rows.map(function (x) { var v = val(x); return '<button type="button" class="tile' + (x.reg.k === state.region ? ' on' : '') + '" data-reg="' + x.reg.k + '" style="grid-column:' + (x.reg.c + 1) + ';grid-row:' + (x.reg.r + 1) + ';' + cellStyle(v, MR) + '" aria-label="' + esc(x.reg.name) + ', ' + v + '"><b>' + x.reg.k + '</b><span>' + n1(v) + '</span></button>'; }).join('') +
-          '</div>' + legend(MR) + '</div>' +
-        '<div class="panel"><div class="panel-h"><h2>National picture</h2></div>' +
-          '<div class="bars">' + natDims.map(function (k) { return bar(dimName(D, k), D.nat[k], 100); }).join('') + '</div>' +
-          '<p class="hint">Strongest: <b>' + esc(dimName(D, natDims[0])) + '</b>. Most room to grow: <b>' + esc(dimName(D, natDims[natDims.length - 1])) + '</b>.</p>' +
-          '<h3 class="sub">Top and bottom regions, ' + esc(dimName(D, state.dim).toLowerCase()) + '</h3>' +
-          '<ol class="rank">' + sorted.slice(0, 3).map(function (x) { return '<li><span>' + esc(x.reg.name) + '</span><b>' + n1(val(x)) + '</b></li>'; }).join('') + '</ol>' +
-          '<ol class="rank low" start="16">' + sorted.slice(-3).map(function (x) { return '<li><span>' + esc(x.reg.name) + '</span><b>' + n1(val(x)) + '</b></li>'; }).join('') + '</ol>' +
+        '<div class="panel"><div class="panel-h"><div><h2>By region</h2><p class="hint" id="mapSub"></p></div><p class="hint kbd">Tap a region, or use <kbd>←</kbd> <kbd>→</kbd></p></div>' +
+          '<div class="tiles" id="tiles" style="grid-template-columns:repeat(6,1fr)">' +
+            D.rows.map(function (x, i) { return '<button type="button" class="tile" data-reg="' + x.reg.k + '" style="grid-column:' + (x.reg.c + 1) + ';grid-row:' + (x.reg.r + 1) + ';animation-delay:' + (i * 22) + 'ms" aria-label="' + esc(x.reg.name) + '"><b>' + x.reg.k + '</b><span>0</span></button>'; }).join('') +
+          '</div><div class="legend" id="legend"></div></div>' +
+        '<div class="panel detail" id="detail" aria-live="polite"></div>' +
+      '</section>' +
+
+      '<section class="grid2">' +
+        '<div class="panel"><div class="panel-h"><div><h2>National picture</h2><p class="hint">Tap a quality to map it.</p></div></div>' +
+          '<div class="qbars" id="qbars">' + dims.slice().sort(function (a, b) { return D.nat[b] - D.nat[a]; }).map(function (k) {
+            return '<button type="button" class="qbar" data-dim="' + k + '"><span>' + esc(dimName(D, k)) + '</span><i><s style="--w:' + D.nat[k] + '%"></s></i><b>' + n1(D.nat[k]) + '</b></button>'; }).join('') + '</div>' +
+          '<h3 class="sub" id="rankH"></h3><div class="ranks" id="ranks"></div></div>' +
+        '<div class="panel"><div class="panel-h"><div><h2>Where to act first</h2><p class="hint">People with a pattern flagged. Tap to see the region.</p></div></div>' +
+          '<ol class="prio">' + D.priorities.map(function (p, i) {
+            return '<li><button type="button" data-reg="' + p.row.reg.k + '" data-dim="' + p.dim + '"><b data-count="' + p.people + '">0</b><span><strong>' + esc(p.row.org) + '</strong> · ' + esc(dimName(D, p.dim)) + '<small>Average score ' + n1(p.score) + ' · ' + esc(p.row.reg.name) + '</small></span><em aria-hidden="true">→</em></button></li>';
+          }).join('') + '</ol>' +
         '</div>' +
       '</section>' +
 
-      '<section class="panel"><div class="panel-h"><h2>Region by quality</h2><p class="hint">Darker is stronger. Hover for details.</p></div>' +
-        '<div class="heat-wrap"><table class="heat"><thead><tr><th>Region</th><th>' + D.T.org + ' unit</th>' + dims.map(function (k) { return '<th>' + esc(dimName(D, k)) + '</th>'; }).join('') + '<th>Overall</th><th>Flagged</th></tr></thead><tbody>' +
+      '<section class="panel"><div class="panel-h"><div><h2>Region by quality</h2><p class="hint">Tap a column to sort. Tap a row to open the region.</p></div></div>' +
+        '<div class="heat-wrap"><table class="heat" id="heat"><thead><tr><th>Region</th><th>' + D.T.org + ' unit</th>' +
+          dims.concat(['overall']).map(function (k) { return '<th class="sortable" data-sort="' + k + '" aria-sort="none"><button type="button">' + esc(dimName(D, k)) + '<i aria-hidden="true"></i></button></th>'; }).join('') +
+          '<th class="sortable" data-sort="flag" aria-sort="none"><button type="button">Flagged<i aria-hidden="true"></i></button></th></tr></thead><tbody>' +
           D.rows.map(function (x) {
-            return '<tr data-reg="' + x.reg.k + '"' + (x.reg.k === state.region ? ' class="on"' : '') + '><th scope="row">' + esc(x.reg.name) + '</th><td class="org">' + esc(x.org) + '</td>' +
-              dims.map(function (k) { return '<td class="c" data-k="' + k + '" style="' + cellStyle(x.dims[k], R) + '">' + n1(x.dims[k]) + '</td>'; }).join('') +
-              '<td class="c" style="' + cellStyle(x.overall, R) + '">' + n1(x.overall) + '</td><td class="f">' + round1(x.anyFlag * 100) + '%</td></tr>';
+            return '<tr data-reg="' + x.reg.k + '"><th scope="row">' + esc(x.reg.name) + '</th><td class="org">' + esc(x.org) + '</td>' +
+              dims.concat(['overall']).map(function (k) { var c = colorOf(val(x, k), R); return '<td class="c" data-k="' + k + '" style="background:' + c.bg + ';color:' + c.fg + '">' + n1(val(x, k)) + '</td>'; }).join('') +
+              '<td class="f">' + n1(x.anyFlag * 100) + '%</td></tr>';
           }).join('') +
         '</tbody></table></div></section>' +
-
-      '<section class="grid2">' +
-        '<div class="panel"><div class="panel-h"><h2>' + esc(sel.reg.name) + '</h2><p class="hint">' + esc(sel.org) + ' · ' + fmt(sel.n) + ' ' + D.T.people + ' · pick a region on the map</p></div>' +
-          '<table class="dept"><thead><tr><th>Department</th><th>People</th>' + dims.map(function (k) { return '<th>' + esc(dimName(D, k)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-            sel.depts.map(function (dp) { return '<tr><th scope="row">' + esc(dp.name) + '</th><td>' + fmt(dp.n) + '</td>' + dims.map(function (k) { return '<td class="c" style="' + cellStyle(dp.dims[k], R) + '">' + n1(dp.dims[k]) + '</td>'; }).join('') + '</tr>'; }).join('') +
-          '</tbody></table>' +
-          '<p class="hint">Strongest here: <b>' + esc(dimName(D, sel.strong)) + '</b>. Needs most support: <b>' + esc(dimName(D, sel.weak)) + '</b>.</p></div>' +
-        '<div class="panel"><div class="panel-h"><h2>Where to act first</h2><p class="hint">Ranked by the number of people with a pattern flagged.</p></div>' +
-          '<ol class="prio">' + D.priorities.map(function (p) {
-            return '<li><b>' + fmt(p.people) + '</b><span>' + D.T.people + ' in <strong>' + esc(p.row.org) + '</strong> show a <strong>' + esc(dimName(D, p.dim).toLowerCase()) + '</strong> pattern. Average score ' + n1(p.score) + '.</span></li>';
-          }).join('') + '</ol>' +
-          '<h3 class="sub">Flagged for review, by region</h3>' +
-          '<div class="bars small">' + D.rows.slice().sort(function (a, b) { return b.anyFlag - a.anyFlag; }).slice(0, 6).map(function (x) { return bar(x.reg.name, round1(x.anyFlag * 100), 30, '%'); }).join('') + '</div>' +
-        '</div>' +
-      '</section>' +
 
       '<section class="panel method"><h2>Method and privacy</h2>' +
         '<p>Each person answered six workplace situations by choosing what they would be most and least likely to do. Answers are scored the same way for everyone, from 0 to 100 per quality. A score below ' + FLAG_AT + ' flags a pattern for a trained reviewer. Scores describe tendencies in these situations; they are not a validated rating of any person.</p>' +
         '<p>Results are shown only for groups of 30 or more. No individual answers appear in this report.</p>' +
         '<p class="sim-inline">All figures on this page are simulated for demonstration.</p></section>';
 
-    // Events
-    main.querySelectorAll('[data-track]').forEach(function (b) { b.addEventListener('click', function () { state.track = b.dataset.track; state.dim = 'overall'; render(); }); });
-    main.querySelectorAll('[data-dim]').forEach(function (b) { b.addEventListener('click', function () { state.dim = b.dataset.dim; render(); }); });
-    main.querySelectorAll('[data-reg]').forEach(function (b) {
-      b.addEventListener('click', function () { state.region = b.dataset.reg; render(); var h = main.querySelector('.dept'); if (h && b.classList.contains('tile') && innerWidth < 900) h.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
-    });
+    wire();
+    placePill(false);
+    // Numbers count up
+    tween($('#k-n'), D.N, { comma: true, dur: 900 }); tween($('#k-c'), D.completion, { suf: '%' });
+    tween($('#k-s'), D.natOverall); tween($('#k-f'), D.flagPct, { suf: '%' }); tween($('#k-fn'), D.flagged, { comma: true, dur: 900 });
+    main.querySelectorAll('[data-count]').forEach(function (b) { tween(b, +b.dataset.count, { comma: true, dur: 900 }); });
+    setMeasure(state.dim, true); setRegion(state.region, true);
+    stickTop();
+  }
+
+  function kpi(id, v, label, sub) { return '<div class="kpi"><b id="' + id + '">' + v + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
+
+  // ---------- Measure: recolor the map, rank, and highlight the column ----------
+  function setMeasure(k, first) {
+    state.dim = k; var MR = mapRange();
+    main.querySelectorAll('.chips [data-dim]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.dim === k); });
+    main.querySelectorAll('.qbar').forEach(function (b) { b.classList.toggle('on', b.dataset.dim === k); });
     main.querySelectorAll('.tile').forEach(function (t) {
-      var x = D.rows.find(function (r) { return r.reg.k === t.dataset.reg; });
-      tipOn(t, function () { return '<b>' + esc(x.reg.name) + '</b><span>' + esc(x.org) + ' · ' + fmt(x.n) + ' ' + D.T.people + '</span>' + ['overall'].concat(dims).map(function (k) { return '<i>' + esc(dimName(D, k)) + '</i><em>' + n1(k === 'overall' ? x.overall : x.dims[k]) + '</em>'; }).join(''); });
+      var x = rowOf(t.dataset.reg), v = val(x), c = colorOf(v, MR);
+      t.style.background = c.bg; t.style.color = c.fg; t.setAttribute('aria-label', x.reg.name + ', ' + n1(v));
+      tween(t.querySelector('span'), v, { dur: first ? 800 : 500 });
     });
-    main.querySelectorAll('.heat td.c[data-k]').forEach(function (td) {
-      var x = D.rows.find(function (r) { return r.reg.k === td.parentNode.dataset.reg; }), k = td.dataset.k;
-      tipOn(td, function () { var diff = round1(x.dims[k] - D.nat[k]); return '<b>' + esc(x.reg.name) + '</b><span>' + esc(dimName(D, k)) + '</span><i>Score</i><em>' + x.dims[k] + '</em><i>vs national</i><em>' + (diff > 0 ? '+' : '') + diff + '</em><i>Flagged</i><em>' + round1(x.flags[k] * 100) + '%</em>'; });
+    var step = (MR[1] - MR[0]) / 5;
+    $('#legend').innerHTML = '<span class="lo">Lower</span>' + STEPS.map(function (c, i) { return '<i style="background:' + c + '" title="' + Math.round(MR[0] + step * i) + '+"></i>'; }).join('') + '<span class="hi">Higher</span>';
+    $('#mapSub').textContent = dimName(D, k) + ' · national ' + n1(natVal(k));
+    main.querySelectorAll('#heat td.c').forEach(function (td) { td.classList.toggle('col-on', td.dataset.k === k); });
+    main.querySelectorAll('#heat th.sortable').forEach(function (th) { th.classList.toggle('col-on', th.dataset.sort === k); });
+    var sorted = D.rows.slice().sort(function (a, b) { return val(b) - val(a); });
+    $('#rankH').textContent = 'Top and bottom regions · ' + dimName(D, k);
+    $('#ranks').innerHTML = rankList(sorted.slice(0, 3), 1) + '<div class="rank-gap" aria-hidden="true">···</div>' + rankList(sorted.slice(-3), 16);
+    main.querySelectorAll('#ranks [data-reg]').forEach(function (b) { b.addEventListener('click', function () { setRegion(b.dataset.reg); }); });
+    markRegion();
+    if (!first) setRegion(state.region, false, true);
+  }
+  function rankList(list, start) {
+    return '<ol class="rank" start="' + start + '">' + list.map(function (x, i) {
+      return '<li><button type="button" data-reg="' + x.reg.k + '"><em>' + (start + i) + '</em><span>' + esc(x.reg.name) + '</span><b>' + n1(val(x)) + '</b></button></li>'; }).join('') + '</ol>';
+  }
+
+  // ---------- Region: the detail card ----------
+  function setRegion(k, first, keepScroll) {
+    state.region = k; var x = rowOf(k), ov = x.overall - D.natOverall;
+    $('#regSel').value = k; markRegion();
+    var dp = x.depts.slice().sort(function (a, b) { return b.overall - a.overall; });
+    var el = $('#detail');
+    el.innerHTML =
+      '<div class="d-top"><div><span class="kick">' + esc(x.org) + ' · ' + fmt(x.n) + ' ' + D.T.people + '</span><h2>' + esc(x.reg.name) + '</h2></div>' +
+        '<div class="d-score"><b id="dScore">' + n1(first ? 0 : x.overall) + '</b><span class="delta ' + (ov >= 0 ? 'up' : 'down') + '">' + (ov >= 0 ? '▲ ' : '▼ ') + sign(ov) + ' vs national</span></div></div>' +
+      '<div class="d-bars">' + dims.map(function (q) {
+        var v = x.dims[q], d = v - D.nat[q];
+        return '<button type="button" class="d-bar' + (state.dim === q ? ' on' : '') + '" data-dim="' + q + '"><span>' + esc(dimName(D, q)) + '</span>' +
+          '<i><s style="--w:' + v + '%"></s><u style="left:' + D.nat[q] + '%" title="National ' + n1(D.nat[q]) + '"></u></i>' +
+          '<b>' + n1(v) + '</b><em class="' + (d >= 0 ? 'up' : 'down') + '">' + sign(d) + '</em></button>';
+      }).join('') + '</div>' +
+      '<p class="d-key"><u></u> National average</p>' +
+      '<div class="d-note"><span class="pill good">Strongest · ' + esc(dimName(D, x.strong)) + '</span><span class="pill gap">Needs support · ' + esc(dimName(D, x.weak)) + '</span></div>' +
+      '<h3 class="sub">Departments</h3><div class="d-depts">' + dp.map(function (p) {
+        var c = colorOf(p.overall, R);
+        return '<div class="d-dept"><span>' + esc(p.name) + '<small>' + fmt(p.n) + '</small></span><b style="background:' + c.bg + ';color:' + c.fg + '">' + n1(p.overall) + '</b></div>'; }).join('') + '</div>';
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+    tween($('#dScore'), x.overall, { dur: 600 });
+    el.querySelectorAll('.d-bar').forEach(function (b) { b.addEventListener('click', function () { setMeasure(b.dataset.dim); BFP.haptic(6); }); });
+  }
+  function markRegion() {
+    main.querySelectorAll('.tile').forEach(function (t) { t.classList.toggle('on', t.dataset.reg === state.region); t.setAttribute('aria-pressed', t.dataset.reg === state.region); });
+    main.querySelectorAll('#heat tbody tr').forEach(function (tr) { tr.classList.toggle('on', tr.dataset.reg === state.region); });
+    main.querySelectorAll('#ranks [data-reg]').forEach(function (b) { b.classList.toggle('on', b.dataset.reg === state.region); });
+  }
+
+  // ---------- Sorting the table, with rows gliding to place ----------
+  function sortBy(key) {
+    var s = state.sort; s.dir = s.key === key ? -s.dir : -1; s.key = key;
+    var tb = $('#heat tbody'), rows = Array.from(tb.rows), before = new Map(rows.map(function (r) { return [r, r.getBoundingClientRect().top]; }));
+    var get = function (tr) { var x = rowOf(tr.dataset.reg); return key === 'flag' ? x.anyFlag : val(x, key); };
+    rows.sort(function (a, b) { return (get(a) - get(b)) * s.dir; }).forEach(function (r) { tb.appendChild(r); });
+    main.querySelectorAll('#heat th.sortable').forEach(function (th) { th.setAttribute('aria-sort', th.dataset.sort === key ? (s.dir < 0 ? 'descending' : 'ascending') : 'none'); });
+    if (reduce) return;
+    rows.forEach(function (r, i) {
+      var dy = before.get(r) - r.getBoundingClientRect().top; if (!dy) return;
+      r.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 520 + i * 8, easing: 'cubic-bezier(.22,1.2,.36,1)' });
     });
+  }
+
+  // ---------- Organization switch with a sliding pill ----------
+  function placePill(anim) {
+    var seg = $('.seg'), on = seg.querySelector('[aria-selected="true"]'), pill = seg.querySelector('.seg-pill');
+    if (!anim) pill.style.transition = 'none';
+    pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)';
+    if (!anim) { void pill.offsetWidth; pill.style.transition = ''; }
+  }
+  function setTrack(t) {
+    if (t === state.track) return;
+    var seg = $('.seg'); seg.querySelectorAll('[data-track]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.track === t); });
+    placePill(true); BFP.haptic(8);
+    var y = scrollY;
+    main.classList.add('switching');
+    setTimeout(function () { state.track = t; state.dim = 'overall'; state.sort = { key: null, dir: -1 }; render(); scrollTo(0, y); main.classList.remove('switching'); placePillFrom(t); }, 220);
+  }
+  function placePillFrom() { placePill(false); }
+
+  function stickTop() { var bar = document.querySelector('.bar'); $('#toolbar').style.top = (bar ? bar.offsetHeight : 0) + 'px'; }
+
+  // ---------- Events ----------
+  function wire() {
+    main.querySelectorAll('[data-track]').forEach(function (b) { b.addEventListener('click', function () { setTrack(b.dataset.track); }); });
+    main.querySelectorAll('.chips [data-dim], .qbar').forEach(function (b) { b.addEventListener('click', function () { setMeasure(b.dataset.dim); BFP.haptic(6); }); });
+    $('#regSel').addEventListener('change', function (e) { setRegion(e.target.value); });
+    main.querySelectorAll('.tile').forEach(function (t) {
+      t.addEventListener('click', function () {
+        setRegion(t.dataset.reg); BFP.haptic(8);
+        if (innerWidth < 900) $('#detail').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      });
+      t.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        var x = rowOf(t.dataset.reg), d = val(x) - natVal(state.dim);
+        showTip(e, '<b>' + esc(x.reg.name) + '</b><span>' + esc(x.org) + ' · ' + fmt(x.n) + ' ' + D.T.people + '</span><i>' + esc(dimName(D, state.dim)) + '</i><em>' + n1(val(x)) + '</em><i>vs national</i><em>' + sign(d) + '</em><i>Flagged</i><em>' + n1(x.anyFlag * 100) + '%</em>');
+        var tr = main.querySelector('#heat tr[data-reg="' + x.reg.k + '"]'); if (tr) tr.classList.add('hl');
+      });
+      t.addEventListener('pointermove', function (e) { if (!tip.hidden) moveTip(e); });
+      t.addEventListener('pointerleave', function () { hideTip(); main.querySelectorAll('#heat tr.hl').forEach(function (r) { r.classList.remove('hl'); }); });
+    });
+    main.querySelectorAll('.prio [data-reg]').forEach(function (b) {
+      b.addEventListener('click', function () { setMeasure(b.dataset.dim); setRegion(b.dataset.reg); BFP.haptic(8); $('#tiles').closest('.panel').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); });
+    });
+    main.querySelectorAll('#heat tbody tr').forEach(function (tr) {
+      tr.addEventListener('click', function () { setRegion(tr.dataset.reg); $('#detail').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+      tr.addEventListener('pointerenter', function () { var t = main.querySelector('.tile[data-reg="' + tr.dataset.reg + '"]'); if (t) t.classList.add('hl'); });
+      tr.addEventListener('pointerleave', function () { main.querySelectorAll('.tile.hl').forEach(function (t) { t.classList.remove('hl'); }); });
+    });
+    main.querySelectorAll('#heat td.c').forEach(function (td) {
+      td.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        var x = rowOf(td.parentNode.dataset.reg), k = td.dataset.k, d = val(x, k) - natVal(k);
+        showTip(e, '<b>' + esc(x.reg.name) + '</b><span>' + esc(dimName(D, k)) + '</span><i>Score</i><em>' + n1(val(x, k)) + '</em><i>vs national</i><em>' + sign(d) + '</em>' + (k === 'overall' ? '' : '<i>Flagged</i><em>' + n1(x.flags[k] * 100) + '%</em>'));
+      });
+      td.addEventListener('pointermove', function (e) { if (!tip.hidden) moveTip(e); });
+      td.addEventListener('pointerleave', hideTip);
+    });
+    main.querySelectorAll('#heat th.sortable button').forEach(function (b) { b.addEventListener('click', function () { sortBy(b.parentNode.dataset.sort); BFP.haptic(5); }); });
     $('#pdf').addEventListener('click', function () { buildSummary(); window.print(); });
   }
 
-  function kpi(v, label, sub) { return '<div class="kpi"><b>' + v + '</b><span>' + label + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
-  function bar(label, v, max, unit) { return '<div class="bar-row"><span>' + esc(label) + '</span><i><s style="width:' + Math.min(100, v / max * 100) + '%"></s></i><b>' + v + (unit || '') + '</b></div>'; }
-  function legend(R) {
-    var step = (R[1] - R[0]) / 5;
-    return '<div class="legend" aria-label="Color scale">' + STEPS.map(function (c, i) { return '<span><i style="background:' + c + '"></i>' + Math.round(R[0] + step * i) + (i === 4 ? '+' : '') + '</span>'; }).join('') + '</div>';
+  // Arrow keys move between regions
+  addEventListener('keydown', function (e) {
+    if (!D || main.hidden || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName)) return;
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    var i = D.rows.findIndex(function (x) { return x.reg.k === state.region; }), n = D.rows.length;
+    i = (i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; setRegion(D.rows[i].reg.k); e.preventDefault();
+    var t = main.querySelector('.tile[data-reg="' + D.rows[i].reg.k + '"]'); if (t && document.activeElement && document.activeElement.classList.contains('tile')) t.focus();
+  });
+  addEventListener('resize', function () { if (D) { placePill(false); stickTop(); } });
+
+  function bar(label, v, max, unit) { return '<div class="bar-row"><span>' + esc(label) + '</span><i><s style="width:' + Math.min(100, v / max * 100) + '%"></s></i><b>' + n1(v) + (unit || '') + '</b></div>'; }
+  function legend(RR) {
+    var step = (RR[1] - RR[0]) / 5;
+    return '<div class="legend" aria-label="Color scale">' + STEPS.map(function (c, i) { return '<span><i style="background:' + c + '"></i>' + Math.round(RR[0] + step * i) + (i === 4 ? '+' : '') + '</span>'; }).join('') + '</div>';
   }
+
 
   // ---------- Printable two-page summary ----------
   function buildSummary() {

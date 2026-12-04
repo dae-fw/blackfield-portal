@@ -93,7 +93,18 @@
     BFP.$('#who').addEventListener('submit', function (e) {
       e.preventDefault(); person.name = BFP.$('#nm').value.trim(); person.org = BFP.$('#og').value.trim(); person.dept = BFP.$('#dp').value.trim(); next();
     });
-    BFP.$('#nm').focus();
+    // Demo: prefill a realistic person; every field stays editable.
+    var R = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    var first = ['Maria', 'Jose', 'Ana', 'Mark', 'Kristine', 'John Paul', 'Angelica', 'Rafael', 'Joy', 'Carlo', 'Patricia', 'Miguel', 'Rowena', 'Jerome', 'Liza', 'Ramon'];
+    var last = ['Santos', 'Reyes', 'Cruz', 'Bautista', 'Garcia', 'Mendoza', 'Villanueva', 'Dela Cruz', 'Ramos', 'Aquino', 'Castillo', 'Navarro', 'Torres', 'Lim', 'Domingo', 'Pascual'];
+    var org = T.key === 'police'
+      ? R(['PNP · NCRPO', 'PNP · PRO 3', 'PNP · PRO 4A', 'PNP · PRO 7', 'PNP · PRO 11', 'PNP · PRO 6'])
+      : R(['DepEd · Schools Division of Quezon City', 'DepEd · Schools Division of Cebu City', 'DepEd · Schools Division of Davao City', 'DepEd · Schools Division of Batangas', 'DepEd · Schools Division of Iloilo', 'DepEd · Schools Division of Pampanga']);
+    var dept = T.key === 'police'
+      ? R(['Patrol', 'Traffic', 'Investigation', 'Women and Children Protection', 'Police Community Relations'])
+      : R(['Kindergarten', 'Elementary (Grade 4)', 'Junior High School, Science', 'Senior High School, Humanities', 'Special Education']);
+    BFP.$('#nm').value = R(first) + ' ' + R(last); BFP.$('#og').value = org; BFP.$('#dp').value = dept;
+    BFP.$('#nm').focus(); BFP.$('#nm').select();
   }
 
   // ======================= Police: dispatch console =======================
