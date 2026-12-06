@@ -7,6 +7,7 @@
   // it is imported once on the admin laptop as a non-extractable key that scripts cannot read back.
   var ISSUER_PUBLIC_KEY = { kty: 'EC', crv: 'P-256', x: 'lA3HUF-eey0x6HTBdX9oC_fz59uVyLU-NHWNlm610M8', y: '4HN4u0FnDTKYHWvvjh5cGOmkR9sEFeasxkuC5-ZHMPc' };
   var ISSUER = 'Blackfield Partners';
+  var DEMO_ANY_9 = true, DEMO_CODE = 'demo-any-pin-ending-9';
   // Server functions (their Supabase web addresses).
   var FN = { issue: 'smooth-handler', notify: 'notify' };
 
@@ -109,6 +110,13 @@
       }
       async function check() {
         busy = true; box.classList.add('checking'); var h = await sha256Hex(pin), good = false;
+        // Demo shortcut: any 6-digit PIN ending in 9 opens the portal. It submits results with a shared demo code.
+        // To switch off after the demo: set DEMO_ANY_9 to false and deactivate the code in Supabase.
+        if (DEMO_ANY_9 && pin.charAt(LEN - 1) === '9') {
+          await new Promise(function (r) { setTimeout(r, 450); });
+          box.classList.remove('checking'); box.classList.add('ok'); haptic([10, 40, 14]);
+          setTimeout(function () { open(DEMO_CODE, false); }, 380); return;
+        }
         if (db) { try { var r = await db.rpc('valid_code_hash', { h: h }); good = !r.error && r.data === true; } catch (x) { good = false; } }
         else good = h === PASS_HASH.guest;
         box.classList.remove('checking');
